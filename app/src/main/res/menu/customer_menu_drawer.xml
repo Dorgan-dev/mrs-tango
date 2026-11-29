@@ -25,6 +25,10 @@
             android:id="@+id/nav_log_device"
             android:icon="@android:drawable/ic_menu_myplaces"
             android:title="Log Perangkat" />
+        <item
+            android:id="@+id/nav_settings"
+            android:icon="@android:drawable/ic_menu_myplaces"
+            android:title="Pengaturan Toko" />
     </group>
 
     <item android:title="Akun">

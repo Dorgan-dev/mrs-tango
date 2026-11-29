@@ -60,7 +60,8 @@ class RegisterViewModel : ViewModel() {
                 email = email,
                 password = password,
                 gender = gender,
-                birthDate = birthDate
+                birthDate = birthDate,
+                role = "customer"
             )
 
             val result = authRepository.registerCustomer(newUser)

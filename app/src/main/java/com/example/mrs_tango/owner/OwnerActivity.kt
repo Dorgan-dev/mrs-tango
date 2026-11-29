@@ -11,6 +11,7 @@ import com.example.mrs_tango.customer.booking.history.BookingHistoryFragment
 import com.example.mrs_tango.databinding.ActivityOwnerBinding
 import com.example.mrs_tango.owner.device.DeviceLogFragment
 import com.example.mrs_tango.owner.fnb.OwnerFnbFragment
+import com.example.mrs_tango.owner.settings.OwnerSettingsFragment
 
 class OwnerActivity : BaseDrawerActivity() {
 
@@ -76,6 +77,7 @@ class OwnerActivity : BaseDrawerActivity() {
             R.id.drawer_owner_logs, R.id.nav_log_device -> replaceFragment(DeviceLogFragment())
             R.id.nav_booking_history -> replaceFragment(BookingHistoryFragment())
             R.id.nav_fnb_catalog -> replaceFragment(OwnerFnbFragment())
+            R.id.nav_settings -> replaceFragment(OwnerSettingsFragment())
         }
     }
 

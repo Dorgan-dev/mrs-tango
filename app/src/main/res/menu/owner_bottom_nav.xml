@@ -22,6 +22,6 @@
 
     <item
         android:id="@+id/fnb"
-        android:icon="@android:drawable/ic_menu_sort_by_size"
+        android:icon="@drawable/ic_fnb"
         android:title="Menu FnB" />
 </menu>

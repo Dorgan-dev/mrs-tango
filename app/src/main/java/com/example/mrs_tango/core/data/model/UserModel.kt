@@ -3,22 +3,63 @@ package com.example.mrs_tango.core.data.model
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
+// Dipakai untuk SELECT (membaca data dari mobile.users)
 @Serializable
 data class UserModel(
-    val id: String? = null,
+    val id: String = "",
+    val name: String? = null,
+    val email: String = "",
+    val avatar: String? = null,
+    val role: String,
+    @SerialName("google_id")
+    val googleId: String? = null,
+    @SerialName("password_set")
+    val passwordSet: Int = 0, // smallint di DB
+    @SerialName("is_active")
+    val isActive: Int = 1,    // smallint di DB: 1 = aktif, 0 = nonaktif
+    @SerialName("updated_at")
+    val updatedAt: String? = null,
+    @SerialName("created_at")
+    val createdAt: String? = null,
+    val gender: String? = null,
+    @SerialName("birth_date")
+    val birthDate: String? = null,
+    val password: String? = null,
+    val phone: String? = null
+) {
+    val isActiveBool: Boolean get() = isActive == 1
+}
+
+// Dipakai khusus untuk INSERT kasir baru (tanpa id & created_at, role dikunci "cashier")
+@Serializable
+data class CreateCashierRequest(
     val name: String,
     val email: String,
-    val password: String,
-    val password_set: Int? = 0,
-    val gender: String,
     val phone: String? = null,
-    val avatar: String? = null,
-    @SerialName("birth_date")
-    val birthDate: String,
-    val role: String = "customer",
-    val is_active: Int = 1,
-    @SerialName("created_at")
-    val createdAt: String? = null
+    val password: String? = null,
+    val role: String,
+    @SerialName("password_set")
+    val passwordSet: Int,
+    @SerialName("is_active")
+    val isActive: Int
 )
 
+// Dipakai khusus untuk UPDATE data kasir (role tetap dikunci "cashier")
+@Serializable
+data class UpdateCashierRequest(
+    val name: String,
+    val phone: String?,
+    val password: String,
+    val role: String,
+    @SerialName("password_set")
+    val passwordSet: Int,
+    @SerialName("is_active")
+    val isActive: Int
+)
 
+// Dipakai untuk toggle aktif/nonaktif
+@Serializable
+data class ToggleUserActiveRequest(
+    @SerialName("is_active")
+    val isActive: Int
+)

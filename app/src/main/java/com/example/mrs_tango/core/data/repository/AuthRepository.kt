@@ -23,7 +23,7 @@ class AuthRepository {
                 }
 
                 // 1. Timpa/set value 'role' secara spesifik menjadi "customer"
-                val customerUser = user.copy(role = "customer", password_set = 1)
+                val customerUser = user.copy(role = "customer", passwordSet = 1)
 
                 // 2. Insert menggunakan objek 'customerUser' yang baru
                 val result = SupabaseClient.client
@@ -57,7 +57,7 @@ class AuthRepository {
                     return@withContext Result.Error("Email atau Password salah")
                 }
 
-                if (user.is_active == 0) { // 4. Validasi status akun aktif (opsional tapi disarankan)
+                if (user.isActive == 0) { // 4. Validasi status akun aktif (opsional tapi disarankan)
                     return@withContext Result.Error("Akun Anda dinonaktifkan")
                 }
 
