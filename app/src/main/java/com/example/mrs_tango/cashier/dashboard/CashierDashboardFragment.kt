@@ -35,16 +35,16 @@ class CashierDashboardFragment : Fragment() {
         super.onViewCreated(view, savedInstanceState)
 
         binding.btnOpenBookings.setOnClickListener {
-            (activity as? CashierActivity)?.selectBottomNav(R.id.cashier_booking)
+            (activity as? CashierActivity)?.navigateToTab(R.id.cashier_bookings)
         }
         binding.cardPendingBookings.setOnClickListener {
-            (activity as? CashierActivity)?.selectBottomNav(R.id.cashier_booking)
+            (activity as? CashierActivity)?.navigateToTab(R.id.cashier_bookings)
         }
         binding.btnQuickStartSession.setOnClickListener {
-            (activity as? CashierActivity)?.selectBottomNav(R.id.cashier_session)
+            (activity as? CashierActivity)?.navigateToTab(R.id.cashier_sessions)
         }
         binding.cardActiveSessions.setOnClickListener {
-            (activity as? CashierActivity)?.selectBottomNav(R.id.cashier_session)
+            (activity as? CashierActivity)?.navigateToTab(R.id.cashier_sessions)
         }
         binding.btnRefreshDashboard.setOnClickListener {
             viewModel.loadSummary()
