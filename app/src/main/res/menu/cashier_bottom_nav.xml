@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+    <item
+        android:id="@+id/cashier_dashboard"
+        android:icon="@android:drawable/ic_menu_compass"
+        android:title="Dashboard" />
+    <item
+        android:id="@+id/cashier_booking"
+        android:icon="@android:drawable/ic_menu_my_calendar"
+        android:title="Booking" />
+    <item
+        android:id="@+id/cashier_session"
+        android:icon="@android:drawable/ic_media_play"
+        android:title="Sesi Main" />
+    <item
+        android:id="@+id/cashier_transaction"
+        android:icon="@android:drawable/ic_menu_agenda"
+        android:title="Transaksi" />
+</menu>

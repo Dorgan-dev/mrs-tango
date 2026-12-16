@@ -10,10 +10,12 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.lifecycle.lifecycleScope
 import com.example.mrs_tango.R
+import com.example.mrs_tango.cashier.CashierActivity
 import com.example.mrs_tango.customer.CustomerActivity
 import com.example.mrs_tango.owner.OwnerActivity
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlin.jvm.java
 import kotlin.time.Duration.Companion.milliseconds
 
 @SuppressLint("CustomSplashScreen")
@@ -42,7 +44,7 @@ class SplashScreenActivity : AppCompatActivity() {
             val targetActivity = if (isLoggedIn) {
                 when (role) {
                     "owner" -> OwnerActivity::class.java
-                    // "cashier" -> CashierActivity::class.java
+                    "cashier" -> CashierActivity::class.java
                     "customer" -> CustomerActivity::class.java
                     else -> AuthActivity::class.java
                 }

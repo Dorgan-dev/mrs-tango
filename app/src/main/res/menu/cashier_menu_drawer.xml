@@ -2,17 +2,21 @@
 <menu xmlns:android="http://schemas.android.com/apk/res/android">
     <group android:checkableBehavior="single">
         <item
-            android:id="@+id/nav_owner_dashboard"
+            android:id="@+id/drawer_cashier_dashboard"
+            android:icon="@android:drawable/ic_menu_compass"
+            android:title="Dashboard Kasir" />
+        <item
+            android:id="@+id/drawer_cashier_booking"
+            android:icon="@android:drawable/ic_menu_my_calendar"
+            android:title="Verifikasi Booking" />
+        <item
+            android:id="@+id/drawer_cashier_session"
+            android:icon="@android:drawable/ic_media_play"
+            android:title="Sesi Bermain" />
+        <item
+            android:id="@+id/drawer_cashier_transaction"
             android:icon="@android:drawable/ic_menu_agenda"
-            android:title="Dashboard" />
-        <item
-            android:id="@+id/nav_manage_devices"
-            android:icon="@android:drawable/ic_menu_manage"
-            android:title="Kelola Perangkat" />
-        <item
-            android:id="@+id/nav_manage_bookings"
-            android:icon="@android:drawable/ic_menu_today"
-            android:title="Pesanan Masuk" />
+            android:title="Riwayat Transaksi" />
     </group>
 
     <item android:title="Akun">

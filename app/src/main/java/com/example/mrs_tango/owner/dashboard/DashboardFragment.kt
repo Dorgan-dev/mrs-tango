@@ -1,5 +1,6 @@
 package com.example.mrs_tango.owner.dashboard
 
+import android.annotation.SuppressLint
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
@@ -45,6 +46,7 @@ class DashboardFragment : Fragment() {
     }
 
     // Mengamati perubahan state dashboard untuk menampilkan pendapatan, status perangkat, transaksi terbaru, atau pesan error.
+    @SuppressLint("SetTextI18n")
     private fun observeViewModel() {
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
