@@ -10,6 +10,7 @@ import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
 import androidx.viewpager2.widget.ViewPager2
 import com.example.mrs_tango.R
+import com.example.mrs_tango.cashier.transaction.CashierTransactionFragment
 import com.example.mrs_tango.core.base.BaseDrawerActivity
 import com.example.mrs_tango.databinding.ActivityCashierBinding
 
@@ -97,7 +98,12 @@ class CashierActivity : BaseDrawerActivity() {
             R.id.drawer_cashier_dashboard, R.id.nav_home -> navigateToTab(R.id.cashier_dashboard)
             R.id.drawer_cashier_booking -> navigateToTab(R.id.cashier_bookings)
             R.id.drawer_cashier_session -> navigateToTab(R.id.cashier_sessions)
-            R.id.drawer_cashier_transaction -> navigateToTab(R.id.cashier_transactions)
+//            R.id.drawer_cashier_transaction -> navigateToTab(R.id.cashier_transactions)
+            R.id.drawer_cashier_transaction -> {
+                replaceFragment(CashierTransactionFragment())
+                updateToolbar("Riwayat Transaksi")
+                true
+            }
         }
     }
 }

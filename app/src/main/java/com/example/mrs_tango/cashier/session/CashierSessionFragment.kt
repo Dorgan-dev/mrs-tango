@@ -19,6 +19,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.recyclerview.widget.LinearLayoutManager
+import com.example.mrs_tango.cashier.transaction.CashierCheckoutBottomSheet
 import com.example.mrs_tango.core.data.model.CashierBookingItem
 import com.example.mrs_tango.core.data.model.CashierSessionItem
 import com.example.mrs_tango.core.utils.toRupiah
@@ -221,12 +222,11 @@ class CashierSessionFragment : Fragment() {
     }
 
     private fun openCheckoutSheet(session: CashierSessionItem) {
-        // Akan dihubungkan ke CashierCheckoutBottomSheet di Modul 3
-        Toast.makeText(
-            requireContext(),
-            "Siap checkout ${session.device?.name} (${session.estimatedCurrentGamingCost().toRupiah()})",
-            Toast.LENGTH_SHORT
-        ).show()
+        CashierCheckoutBottomSheet(
+            session = session,
+            cashierId = currentCashierId,
+            onCheckoutSuccess = { viewModel.loadAll() }
+        ).show(parentFragmentManager, "CashierCheckoutSheet")
     }
 
     private fun observeViewModel() {
