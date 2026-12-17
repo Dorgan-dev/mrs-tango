@@ -13,7 +13,6 @@ import androidx.core.view.GravityCompat
 import androidx.drawerlayout.widget.DrawerLayout
 import com.example.mrs_tango.R
 import com.example.mrs_tango.auth.AuthActivity
-import com.google.android.material.appbar.MaterialToolbar
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.navigation.NavigationView
 
@@ -22,7 +21,7 @@ abstract class BaseDrawerActivity : AppCompatActivity() {
     protected lateinit var drawerLayout: DrawerLayout
     protected lateinit var navigationView: NavigationView
     private var drawerToggle: ActionBarDrawerToggle? = null
-    private var baseToolbar: MaterialToolbar? = null
+    private var baseToolbar: Toolbar? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -40,7 +39,7 @@ abstract class BaseDrawerActivity : AppCompatActivity() {
         })
     }
 
-    protected fun initDrawer(drawer: DrawerLayout, navView: NavigationView, toolbar: MaterialToolbar? = null) {
+    protected fun initDrawer(drawer: DrawerLayout, navView: NavigationView, toolbar: Toolbar? = null) {
         this.drawerLayout = drawer
         this.navigationView = navView
         this.baseToolbar = toolbar
@@ -100,8 +99,7 @@ abstract class BaseDrawerActivity : AppCompatActivity() {
     }
 
     protected fun updateToolbar(title: String) {
-        baseToolbar?.title = title
-        supportActionBar?.title = title
+        baseToolbar?.findViewById<TextView>(R.id.toolbarTitle)?.text = title
     }
 
     fun openDrawer() {
