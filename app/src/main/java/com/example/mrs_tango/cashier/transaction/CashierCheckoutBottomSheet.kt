@@ -18,7 +18,6 @@ import com.example.mrs_tango.core.data.model.CashierSessionItem
 import com.example.mrs_tango.core.data.model.CheckoutCartItem
 import com.example.mrs_tango.core.utils.toRupiah
 import com.example.mrs_tango.databinding.BottomSheetCashierCheckoutBinding
-import com.google.android.material.R
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
@@ -154,11 +153,9 @@ class CashierCheckoutBottomSheet(
                 textSize = 13f
             }
 
-            val btnMinus = MaterialButton(
-                requireContext(), null, R.attr.materialButtonOutlinedStyle
-            ).apply {
+            val btnMinus = MaterialButton(requireContext()).apply {
                 text = "-"
-                layoutParams = LinearLayout.LayoutParams(110, ViewGroup.LayoutParams.WRAP_CONTENT)
+                layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
                 setOnClickListener {
                     val newQty = entry.quantity - 1
                     if (newQty <= 0) cartMap.remove(entry.item.id)
@@ -169,11 +166,9 @@ class CashierCheckoutBottomSheet(
                 }
             }
 
-            val btnPlus = MaterialButton(
-                requireContext(), null, R.attr.materialButtonOutlinedStyle
-            ).apply {
+            val btnPlus = MaterialButton(requireContext()).apply {
                 text = "+"
-                layoutParams = LinearLayout.LayoutParams(110, ViewGroup.LayoutParams.WRAP_CONTENT)
+                layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
                 setOnClickListener {
                     if (entry.quantity + 1 > entry.item.stock) {
                         Toast.makeText(requireContext(), "Melebihi stok (${entry.item.stock})", Toast.LENGTH_SHORT).show()

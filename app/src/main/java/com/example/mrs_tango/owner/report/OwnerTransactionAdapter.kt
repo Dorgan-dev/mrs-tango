@@ -18,10 +18,10 @@ class OwnerTransactionAdapter :
         // Menampilkan metode pembayaran, nama kasir, tanggal transaksi, dan nominal rupiah pada item.
         fun bind(item: TransactionReportModel) = with(binding) {
             val method = item.paymentMethod.uppercase()
-            val cashierName = item.cashier?.fullName ?: "Kasir"
+            val cashierName = item.cashier?.name ?: "Kasir"
             tvTrxMethod.text = "$method • $cashierName"
-            tvTrxDate.text = item.createdAt.replace("T", " ").take(16)
-            tvTrxAmount.text = item.totalAmount.toRupiah()
+            tvTrxDate.text = item.paidAt.replace("T", " ").take(16)
+            tvTrxAmount.text = item.grandTotal.toRupiah()
         }
     }
 

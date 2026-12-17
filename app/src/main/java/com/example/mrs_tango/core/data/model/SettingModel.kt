@@ -12,3 +12,10 @@ data class SettingModel(
     @SerialName("created_at")
     val createdAt: String? = null
 )
+
+@Serializable
+data class UpsertSettingRequest(
+    val key: String,
+    val value: String,
+    val label: String? = null
+)

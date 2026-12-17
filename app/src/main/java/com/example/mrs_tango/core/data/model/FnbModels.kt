@@ -41,3 +41,21 @@ data class FnbItemWithCategory(
     @SerialName("fnb_categories")
     val category: FnbCategorySummary? = null
 )
+
+@Serializable
+data class UpdateFnbCategoryRequest(
+    val name: String,
+    @SerialName("is_active")
+    val isActive: Boolean
+)
+
+@Serializable
+data class UpdateFnbItemRequest(
+    @SerialName("category_id")
+    val categoryId: String,
+    val name: String,
+    val price: Int,
+    val stock: Int,
+    @SerialName("is_available")
+    val isAvailable: Boolean
+)

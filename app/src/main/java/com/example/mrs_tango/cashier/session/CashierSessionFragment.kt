@@ -123,7 +123,12 @@ class CashierSessionFragment : Fragment() {
     private fun showWalkInDialog() {
         val devices = viewModel.getAvailableDevices()
         if (devices.isEmpty()) {
-            Toast.makeText(requireContext(), "Tidak ada unit PS yang tersedia (available)", Toast.LENGTH_SHORT).show()
+            viewModel.loadAll()
+            Toast.makeText(
+                requireContext(),
+                "Tidak ada unit PS yang tersedia saat ini (semua unit sedang dipakai atau sedang memuat data)",
+                Toast.LENGTH_LONG
+            ).show()
             return
         }
 

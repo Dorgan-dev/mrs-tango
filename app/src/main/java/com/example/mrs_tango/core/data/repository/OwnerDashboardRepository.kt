@@ -1,10 +1,12 @@
 package com.example.mrs_tango.core.data.repository
 
+import android.util.Log
 import com.example.mrs_tango.core.data.remote.SupabaseClient
 import com.example.mrs_tango.core.utils.Result
 import io.github.jan.supabase.postgrest.from
 import io.github.jan.supabase.postgrest.query.Columns
 import io.github.jan.supabase.postgrest.query.Order
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.SerialName
@@ -50,6 +52,10 @@ data class OwnerDashboardSummary(
 
 class OwnerDashboardRepository {
 
+    companion object {
+        private const val TAG = "OwnerDashboardRepo"
+    }
+
     suspend fun getDashboardSummary(): Result<OwnerDashboardSummary> {
         return withContext(Dispatchers.IO) {
             try {
@@ -85,7 +91,10 @@ class OwnerDashboardRepository {
                 )
 
                 Result.Success(summary)
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
+                Log.e(TAG, "Gagal memuat ringkasan dashboard: ${e.message}", e)
                 Result.Error(e.message ?: "Gagal memuat ringkasan dashboard")
             }
         }

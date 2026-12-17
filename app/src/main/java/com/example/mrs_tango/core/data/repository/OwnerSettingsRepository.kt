@@ -3,6 +3,7 @@ package com.example.mrs_tango.core.data.repository
 import android.util.Log
 import com.example.mrs_tango.core.data.model.SettingModel
 import com.example.mrs_tango.core.data.model.StoreSettingsForm
+import com.example.mrs_tango.core.data.model.UpsertSettingRequest
 import com.example.mrs_tango.core.data.remote.SupabaseClient
 import com.example.mrs_tango.core.utils.Result
 import io.github.jan.supabase.postgrest.from
@@ -16,7 +17,6 @@ class OwnerSettingsRepository {
         private const val TAG = "OwnerSettingsRepo"
     }
 
-    // Mengambil data pengaturan dari Supabase lalu memetakannya ke objek StoreSettingsForm.
     suspend fun getSettings(): Result<StoreSettingsForm> = withContext(Dispatchers.IO) {
         try {
             val map = SupabaseClient.client.from("settings")
@@ -42,16 +42,15 @@ class OwnerSettingsRepository {
         }
     }
 
-    // Menyimpan atau memperbarui seluruh field pengaturan toko ke tabel settings di Supabase berdasarkan key.
     suspend fun saveSettings(form: StoreSettingsForm): Result<Boolean> = withContext(Dispatchers.IO) {
         try {
             val payload = listOf(
-                mapOf("key" to "store_name", "value" to form.storeName, "label" to "Nama Toko"),
-                mapOf("key" to "store_address", "value" to form.storeAddress, "label" to "Alamat Toko"),
-                mapOf("key" to "store_phone", "value" to form.storePhone, "label" to "Nomor Telepon"),
-                mapOf("key" to "qris_merchant_name", "value" to form.qrisMerchantName, "label" to "Nama Merchant QRIS"),
-                mapOf("key" to "qris_image_url", "value" to form.qrisImageUrl, "label" to "URL Gambar QRIS"),
-                mapOf("key" to "qris_payload", "value" to form.qrisPayload, "label" to "Payload QRIS")
+                UpsertSettingRequest(key = "store_name", value = form.storeName, label = "Nama Toko"),
+                UpsertSettingRequest(key = "store_address", value = form.storeAddress, label = "Alamat Toko"),
+                UpsertSettingRequest(key = "store_phone", value = form.storePhone, label = "Nomor Telepon"),
+                UpsertSettingRequest(key = "qris_merchant_name", value = form.qrisMerchantName, label = "Nama Merchant QRIS"),
+                UpsertSettingRequest(key = "qris_image_url", value = form.qrisImageUrl, label = "URL Gambar QRIS"),
+                UpsertSettingRequest(key = "qris_payload", value = form.qrisPayload, label = "Payload QRIS")
             )
 
             SupabaseClient.client.from("settings").upsert(payload) {

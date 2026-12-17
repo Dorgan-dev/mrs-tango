@@ -52,3 +52,41 @@ data class DeviceModel(
             return "${formatter.format(hourlyPrice)} / Jam"
         }
 }
+
+@Serializable
+data class CreateDeviceRequest(
+    val name: String?,
+    @SerialName("consol_type")
+    val consoleType: String?,
+    @SerialName("console_sn")
+    val consoleSn: String?,
+    @SerialName("tv_name")
+    val tvName: String?,
+    @SerialName("tv_sn")
+    val tvSn: String?,
+    @SerialName("tv_ip_address")
+    val tvIpAddress: String?,
+    @SerialName("tv_mac_address")
+    val tvMacAddress: String?,
+    val status: String? = "available",
+    val description: String? = null
+)
+
+@Serializable
+data class UpdateDeviceRequest(
+    val name: String?,
+    @SerialName("consol_type")
+    val consoleType: String?,
+    @SerialName("console_sn")
+    val consoleSn: String?,
+    @SerialName("tv_name")
+    val tvName: String?,
+    @SerialName("tv_sn")
+    val tvSn: String?,
+    @SerialName("tv_ip_address")
+    val tvIpAddress: String?,
+    @SerialName("tv_mac_address")
+    val tvMacAddress: String?,
+    val status: String?,
+    val description: String?
+)

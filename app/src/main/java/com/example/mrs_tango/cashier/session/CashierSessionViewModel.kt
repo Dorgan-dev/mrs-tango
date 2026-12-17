@@ -49,17 +49,12 @@ class CashierSessionViewModel(
             val bookingRes = repository.getConfirmedBookings()
             val deviceRes = repository.getAvailableDevicesWithRates()
 
-            if (activeRes is Result.Error) {
-                _state.value = CashierSessionState.Error(activeRes.message)
-                _toastMessage.emit("Error: ${activeRes.message}")
-                return@launch
-            }
-
-            val activeList = (activeRes as Result.Success).data
+            val activeList = if (activeRes is Result.Success) activeRes.data else emptyList()
             val bookingList = if (bookingRes is Result.Success) bookingRes.data else emptyList()
             val deviceList = if (deviceRes is Result.Success) deviceRes.data else emptyList()
             cachedAvailableDevices = deviceList
 
+            if (activeRes is Result.Error) _toastMessage.emit("Gagal memuat sesi aktif: ${activeRes.message}")
             if (bookingRes is Result.Error) _toastMessage.emit("Info booking: ${bookingRes.message}")
             if (deviceRes is Result.Error) _toastMessage.emit("Info unit: ${deviceRes.message}")
 

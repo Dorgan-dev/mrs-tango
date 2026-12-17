@@ -5,8 +5,7 @@ import kotlinx.serialization.Serializable
 
 @Serializable
 data class TransactionCashierSummary(
-    @SerialName("full_name")
-    val fullName: String = "Kasir"
+    val name: String = "Kasir"
 )
 
 @Serializable
@@ -15,13 +14,13 @@ data class TransactionReportModel(
     @SerialName("cashier_id")
     val cashierId: String? = null,
     @SerialName("payment_method")
-    val paymentMethod: String = "cash", // "cash" | "qris"
-    @SerialName("total_amount")
-    val totalAmount: Int = 0,
-    val status: String = "paid", // "paid" | "pending" | "cancelled"
-    @SerialName("created_at")
-    val createdAt: String = "",
-    @SerialName("users")
+    val paymentMethod: String = "cash", // "cash" | "qris" | "transfer"
+    @SerialName("grand_total")
+    val grandTotal: Int = 0,
+    val status: String = "paid", // "paid"
+    @SerialName("paid_at")
+    val paidAt: String = "",
+    @SerialName("cashier")
     val cashier: TransactionCashierSummary? = null
 )
 

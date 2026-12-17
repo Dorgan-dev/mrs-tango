@@ -42,3 +42,12 @@ data class BookingModel(
     @SerialName("updated_at")
     val updatedAt: String? = null
 )
+
+@Serializable
+data class CancelBookingRequest(
+    val status: String = "cancelled",
+    @SerialName("cancle_reason")
+    val cancelReason: String,
+    @SerialName("canceled_by")
+    val canceledBy: String? = null
+)

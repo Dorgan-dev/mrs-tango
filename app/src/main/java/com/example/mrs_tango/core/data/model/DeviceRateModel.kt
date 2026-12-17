@@ -47,3 +47,25 @@ data class DeviceRateModel(
         return hour * 60 + minute
     }
 }
+
+@Serializable
+data class CreateDeviceRateRequest(
+    @SerialName("device_id")
+    val deviceId: String,
+    @SerialName("rate_name")
+    val rateName: String = "Reguler",
+    @SerialName("price_per_hour")
+    val pricePerHour: Int,
+    @SerialName("effective_from")
+    val effectiveFrom: String? = null,
+    @SerialName("effective_until")
+    val effectiveUntil: String? = null,
+    @SerialName("is_active")
+    val isActive: Boolean = true
+)
+
+@Serializable
+data class ToggleDeviceRateActiveRequest(
+    @SerialName("is_active")
+    val isActive: Boolean
+)

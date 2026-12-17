@@ -46,8 +46,8 @@ abstract class BaseDrawerActivity : AppCompatActivity() {
         this.baseToolbar = toolbar
 
         val prefs = getSharedPreferences("user_pref", Context.MODE_PRIVATE)
-        val role = prefs.getString("user_role", "customer")?.lowercase() ?: "customer"
-        val userName = prefs.getString("user_name", "Pengguna") ?: "Pengguna"
+        val role = (prefs.getString("user_role", null) ?: prefs.getString("role", "customer"))?.lowercase() ?: "customer"
+        val userName = prefs.getString("user_name", null) ?: prefs.getString("name", "Pengguna") ?: "Pengguna"
 
         val headerView = navigationView.getHeaderView(0)
         headerView.findViewById<TextView>(R.id.tvHeaderName)?.text = userName

@@ -1,19 +1,36 @@
 package com.example.mrs_tango.core.data.repository
 
+import android.util.Log
 import com.example.mrs_tango.core.data.model.BookingDetailsModel
 import com.example.mrs_tango.core.data.model.BookingModel
+import com.example.mrs_tango.core.data.model.CancelBookingRequest
 import com.example.mrs_tango.core.data.remote.SupabaseClient
 import com.example.mrs_tango.core.utils.Result
 import io.github.jan.supabase.postgrest.from
+import io.github.jan.supabase.postgrest.query.Columns
 import io.github.jan.supabase.postgrest.query.Order
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+
+@Serializable
+data class UpdateDpProofRequest(
+    @SerialName("dp_proof_file")
+    val dpProofFile: String,
+    @SerialName("dp_proof_url")
+    val dpProofUrl: String
+)
 
 class BookingRepository(
     private val storageRepository: StorageRepository = StorageRepository()
 ) {
 
-    // Mengunggah bukti pembayaran DP ke Storage dan menyimpan data booking beserta URL bukti pembayaran ke database.
+    companion object {
+        private const val TAG = "BookingRepo"
+    }
+
     suspend fun createBookingWithDp(
         booking: BookingModel,
         dpProofBytes: ByteArray
@@ -40,59 +57,64 @@ class BookingRepository(
                     .decodeSingle<BookingModel>()
 
                 Result.Success(inserted)
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
+                Log.e(TAG, "Gagal createBookingWithDp: ${e.message}", e)
                 Result.Error(e.message ?: "Gagal membuat booking")
             }
         }
     }
 
-    // Mengambil seluruh riwayat booking milik pelanggan berdasarkan ID dan mengurutkannya dari yang terbaru.
     suspend fun getCustomerBookings(customerId: String): Result<List<BookingModel>> {
         return withContext(Dispatchers.IO) {
             try {
                 val list = SupabaseClient.client.from("bookings")
                     .select {
-                        filter { eq("user_id", customerId) }
+                        filter { eq("customer_id", customerId) }
                         order(column = "created_at", order = Order.DESCENDING)
                     }
                     .decodeList<BookingModel>()
 
                 Result.Success(list)
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
+                Log.e(TAG, "Gagal getCustomerBookings: ${e.message}", e)
                 Result.Error(e.message ?: "Gagal memuat riwayat booking")
             }
         }
     }
 
-    // Memperbarui status booking menjadi cancelled serta menyimpan alasan dan pihak yang melakukan pembatalan.
     suspend fun cancelBooking(
         bookingId: String,
         reason: String
     ): Result<Boolean> {
         return withContext(Dispatchers.IO) {
             try {
-                SupabaseClient.client.from("bookings").update(
-                    mapOf(
-                        "status" to "cancelled",
-                        "cancel_reason" to reason,
-                        "cancelled_by" to "customer"
-                    )
-                ) {
+                val req = CancelBookingRequest(
+                    status = "cancelled",
+                    cancelReason = reason,
+                    canceledBy = "customer"
+                )
+                SupabaseClient.client.from("bookings").update(req) {
                     filter { eq("id", bookingId) }
                 }
 
                 Result.Success(true)
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
+                Log.e(TAG, "Gagal cancelBooking ($bookingId): ${e.message}", e)
                 Result.Error(e.message ?: "Gagal membatalkan booking")
             }
         }
     }
 
-    // Ambil riwayat booking lengkap dengan nama device & info refund
     suspend fun getCustomerBookingsWithDetails(customerId: String): Result<List<BookingDetailsModel>> {
         return withContext(Dispatchers.IO) {
             try {
-                val columns = io.github.jan.supabase.postgrest.query.Columns.raw(
+                val columns = Columns.raw(
                     "*, devices(name, consol_type), refunds(*)"
                 )
                 val list = SupabaseClient.client.from("bookings")
@@ -102,13 +124,15 @@ class BookingRepository(
                     }
                     .decodeList<BookingDetailsModel>()
                 Result.Success(list)
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
+                Log.e(TAG, "Gagal getCustomerBookingsWithDetails: ${e.message}", e)
                 Result.Error(e.message ?: "Gagal memuat riwayat booking")
             }
         }
     }
 
-    // Ganti foto bukti DP (selama status masih pending) & hapus file lama agar hemat storage
     suspend fun updateBookingDpProof(
         bookingId: String,
         customerId: String,
@@ -126,12 +150,10 @@ class BookingRepository(
                     return@withContext Result.Error(uploadResult.message)
                 }
                 val newUrl = (uploadResult as Result.Success).data.publicUrl
-                SupabaseClient.client.from("bookings").update(
-                    mapOf("dp_proof_file" to newUrl)
-                ) {
+                val req = UpdateDpProofRequest(dpProofFile = newUrl, dpProofUrl = newUrl)
+                SupabaseClient.client.from("bookings").update(req) {
                     filter { eq("id", bookingId) }
                 }
-                // Hapus bukti transfer lama dari bucket dp-proofs
                 if (!oldProofUrl.isNullOrBlank() && oldProofUrl.contains("/dp-proofs/")) {
                     val oldFileName = oldProofUrl.substringAfter("/dp-proofs/")
                     if (oldFileName.isNotBlank()) {
@@ -139,7 +161,10 @@ class BookingRepository(
                     }
                 }
                 Result.Success(true)
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
+                Log.e(TAG, "Gagal updateBookingDpProof ($bookingId): ${e.message}", e)
                 Result.Error(e.message ?: "Gagal memperbarui bukti transfer DP")
             }
         }

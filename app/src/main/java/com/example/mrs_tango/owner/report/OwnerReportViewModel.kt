@@ -48,10 +48,10 @@ class OwnerReportViewModel(
                     val items = res.data
                     _state.value = OwnerReportState.Success(
                         ReportSummary(
-                            totalRevenue = items.sumOf { it.totalAmount },
+                            totalRevenue = items.sumOf { it.grandTotal },
                             totalCount = items.size,
-                            cashRevenue = items.filter { it.paymentMethod.equals("cash", true) }.sumOf { it.totalAmount },
-                            qrisRevenue = items.filter { it.paymentMethod.equals("qris", true) }.sumOf { it.totalAmount },
+                            cashRevenue = items.filter { it.paymentMethod.equals("cash", true) }.sumOf { it.grandTotal },
+                            qrisRevenue = items.filter { !it.paymentMethod.equals("cash", true) }.sumOf { it.grandTotal },
                             transactions = items,
                             period = period
                         )

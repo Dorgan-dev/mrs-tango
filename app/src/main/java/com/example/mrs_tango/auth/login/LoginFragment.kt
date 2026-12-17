@@ -92,10 +92,13 @@ class LoginFragment : Fragment() {
                             // Simpan sesi lengkap dari Supabase ke SharedPreferences
                             sharedPref.edit {
                                 putBoolean("isLogin", true)
-                                    .putString("user_id", user.id)
-                                    .putString("name", user.name)
-                                    .putString("email", user.email)
-                                    .putString("role", user.role)
+                                putString("user_id", user.id)
+                                putString("name", user.name)
+                                putString("user_name", user.name)
+                                putString("email", user.email)
+                                putString("user_email", user.email)
+                                putString("role", user.role)
+                                putString("user_role", user.role)
                             }
 
                             // Arahkan ke Activity sesuai dengan role yang dikembalikan ViewModel
