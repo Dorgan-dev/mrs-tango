@@ -42,7 +42,7 @@ class OwnerFnbFragment : Fragment() {
             onStockDelta = { item, delta -> viewModel.adjustStock(item, delta) },
             onToggleAvailable = { item, available -> viewModel.toggleAvailability(item, available) },
             onEditClick = { item ->
-                FnbItemFormFragment(
+                OwnerFnbFormFragment(
                     categories = viewModel.getCachedCategories(),
                     existingItem = item,
                     onSubmit = { updated -> viewModel.saveItem(item.id, updated) }
@@ -67,7 +67,7 @@ class OwnerFnbFragment : Fragment() {
                 Toast.makeText(requireContext(), "Buat kategori terlebih dahulu", Toast.LENGTH_SHORT).show()
                 return@setOnClickListener
             }
-            FnbItemFormFragment(
+            OwnerFnbFormFragment(
                 categories = cats,
                 existingItem = null,
                 onSubmit = { newItem -> viewModel.saveItem(null, newItem) }
@@ -75,7 +75,7 @@ class OwnerFnbFragment : Fragment() {
         }
 
         binding.btnManageCategories.setOnClickListener {
-            ManageCategoryFragment(
+            OwnerManageCategoryFragment(
                 categories = viewModel.getCachedCategories(),
                 onAdd = { name -> viewModel.addCategory(name) },
                 onUpdate = { id, name, active -> viewModel.updateCategory(id, name, active) },

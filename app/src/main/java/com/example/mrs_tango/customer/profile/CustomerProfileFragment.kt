@@ -21,7 +21,7 @@ import coil.load
 import com.example.mrs_tango.R
 import com.example.mrs_tango.core.data.model.UserModel
 import com.example.mrs_tango.core.utils.ImageCompressor
-import com.example.mrs_tango.customer.booking.history.BookingHistoryFragment
+import com.example.mrs_tango.customer.booking.history.CustomerBookingHistoryFragment
 import com.example.mrs_tango.databinding.BottomSheetEditProfileBinding
 import com.example.mrs_tango.databinding.FragmentCustomerProfileBinding
 import com.google.android.material.bottomsheet.BottomSheetDialog
@@ -92,7 +92,7 @@ class CustomerProfileFragment : Fragment() {
 
         binding.menuRiwayatBooking.setOnClickListener {
             parentFragmentManager.beginTransaction()
-                .replace(R.id.fragment_container, BookingHistoryFragment())
+                .replace(R.id.fragment_container, CustomerBookingHistoryFragment())
                 .addToBackStack(null)
                 .commit()
         }

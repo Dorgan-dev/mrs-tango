@@ -7,9 +7,9 @@ import androidx.fragment.app.Fragment
 import androidx.viewpager2.widget.ViewPager2
 import com.example.mrs_tango.R
 import com.example.mrs_tango.core.base.BaseDrawerActivity
-import com.example.mrs_tango.customer.booking.history.BookingHistoryFragment
+import com.example.mrs_tango.customer.booking.history.CustomerBookingHistoryFragment
 import com.example.mrs_tango.databinding.ActivityOwnerBinding
-import com.example.mrs_tango.owner.device.DeviceLogFragment
+import com.example.mrs_tango.owner.device.log.OwnerDeviceLogFragment
 import com.example.mrs_tango.owner.fnb.OwnerFnbFragment
 import com.example.mrs_tango.owner.settings.OwnerSettingsFragment
 
@@ -74,8 +74,8 @@ class OwnerActivity : BaseDrawerActivity() {
         when (itemId) {
             R.id.drawer_owner_dashboard, R.id.nav_home, R.id.nav_profile -> selectBottomNav(R.id.dashboard)
             R.id.drawer_owner_users -> selectBottomNav(R.id.cashier)
-            R.id.drawer_owner_logs, R.id.nav_log_device -> replaceFragment(DeviceLogFragment())
-            R.id.nav_booking_history -> replaceFragment(BookingHistoryFragment())
+            R.id.drawer_owner_logs, R.id.nav_log_device -> replaceFragment(OwnerDeviceLogFragment())
+            R.id.nav_booking_history -> replaceFragment(CustomerBookingHistoryFragment())
             R.id.nav_fnb_catalog -> replaceFragment(OwnerFnbFragment())
             R.id.nav_settings -> replaceFragment(OwnerSettingsFragment())
         }

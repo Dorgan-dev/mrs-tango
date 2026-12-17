@@ -10,12 +10,12 @@ import androidx.fragment.app.Fragment
 import com.example.mrs_tango.R
 import com.example.mrs_tango.core.base.BaseDrawerActivity
 import com.example.mrs_tango.customer.profile.CustomerProfileFragment
-import com.example.mrs_tango.customer.home.HomeFragment
-import com.example.mrs_tango.customer.schedule.ScheduleFragment
+import com.example.mrs_tango.customer.home.CustomerHomeFragment
+import com.example.mrs_tango.customer.schedule.CustomerScheduleFragment
 import com.example.mrs_tango.databinding.ActivityCustomerBinding
 import androidx.core.graphics.Insets
-import com.example.mrs_tango.customer.fnb.FnbCatalogFragment
-import com.example.mrs_tango.customer.transaction.TransactionHistoryFragment
+import com.example.mrs_tango.customer.fnb.CustomerFnbCatalogFragment
+import com.example.mrs_tango.customer.transaction.CustomerTransactionHistoryFragment
 
 class CustomerActivity : BaseDrawerActivity() {
 
@@ -58,11 +58,11 @@ class CustomerActivity : BaseDrawerActivity() {
         binding.bottomNavView.setOnItemSelectedListener { item ->
             when (item.itemId) {
                 R.id.home -> {
-                    replaceFragment(HomeFragment())
+                    replaceFragment(CustomerHomeFragment())
                     true
                 }
                 R.id.schedule -> {
-                    replaceFragment(ScheduleFragment())
+                    replaceFragment(CustomerScheduleFragment())
                     true
                 }
                 R.id.profile -> {
@@ -73,7 +73,7 @@ class CustomerActivity : BaseDrawerActivity() {
             }
         }
         if (savedInstanceState == null) {
-            replaceFragment(HomeFragment())
+            replaceFragment(CustomerHomeFragment())
         }
     }
 
@@ -93,10 +93,10 @@ class CustomerActivity : BaseDrawerActivity() {
                 binding.bottomNavView.selectedItemId = R.id.schedule
             }
             R.id.nav_fnb_catalog -> {
-                replaceFragment(FnbCatalogFragment())
+                replaceFragment(CustomerFnbCatalogFragment())
             }
             R.id.nav_transactions -> {
-                replaceFragment(TransactionHistoryFragment())
+                replaceFragment(CustomerTransactionHistoryFragment())
             }
             R.id.nav_profile -> {
                 binding.bottomNavView.selectedItemId = R.id.profile
