@@ -19,3 +19,18 @@ data class UpsertSettingRequest(
     val value: String,
     val label: String? = null
 )
+
+@Serializable
+data class StoreSettingModel(
+    val key: String,
+    val value: String
+)
+
+data class StoreSettingsForm(
+    val storeName: String = "",
+    val storeAddress: String = "",
+    val storePhone: String = "",
+    val qrisMerchantName: String = "",
+    val qrisImageUrl: String = "",
+    val qrisPayload: String = ""
+)

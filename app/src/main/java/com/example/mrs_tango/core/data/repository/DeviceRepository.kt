@@ -1,14 +1,22 @@
 package com.example.mrs_tango.core.data.repository
 
+import android.util.Log
+import com.example.mrs_tango.core.data.model.CreateDeviceImageRequest
+import com.example.mrs_tango.core.data.model.CreateDeviceLogRequest
+import com.example.mrs_tango.core.data.model.CreateDeviceRateRequest
 import com.example.mrs_tango.core.data.model.DeviceDetailsModel
 import com.example.mrs_tango.core.data.model.DeviceImageModel
 import com.example.mrs_tango.core.data.model.DeviceModel
 import com.example.mrs_tango.core.data.model.DeviceRateModel
+import com.example.mrs_tango.core.data.model.ToggleDeviceRateActiveRequest
+import com.example.mrs_tango.core.data.model.UpdateDeviceImagePrimaryRequest
+import com.example.mrs_tango.core.data.model.UpdateDeviceRequest
 import com.example.mrs_tango.core.data.remote.SupabaseClient
 import com.example.mrs_tango.core.utils.Result
 import io.github.jan.supabase.postgrest.from
 import io.github.jan.supabase.postgrest.query.Columns
 import io.github.jan.supabase.postgrest.query.Order
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -16,14 +24,15 @@ class DeviceRepository(
     private val storageRepository: StorageRepository = StorageRepository()
 ) {
 
+    companion object {
+        private const val TAG = "DeviceRepo"
+    }
+
     private val devicesTable = "devices"
     private val deviceImagesTable = "device_images"
     private val deviceRatesTable = "device_rates"
-    private val deviceImagesBucket = "devices-images"
+    private val deviceImagesBucket = "device-images"
 
-    // CRUD data perangkat pada tabel devices
-
-    // Method ini digunakan untuk mengambil seluruh data dasar perangkat dari tabel devices tanpa menyertakan relasi foto dan tarif.
     suspend fun getAllDevices(): Result<List<DeviceModel>> {
         return withContext(Dispatchers.IO) {
             try {
@@ -35,13 +44,15 @@ class DeviceRepository(
                     .decodeList<DeviceModel>()
 
                 Result.Success(devices)
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
+                Log.e(TAG, "Gagal getAllDevices: ${e.message}", e)
                 Result.Error(e.message ?: "Gagal memuat data perangkat")
             }
         }
     }
 
-    // Method ini digunakan untuk mengambil seluruh data perangkat beserta relasi foto dan daftar tarif shift dari Supabase.
     suspend fun getDevicesWithDetails(): Result<List<DeviceDetailsModel>> {
         return withContext(Dispatchers.IO) {
             try {
@@ -54,13 +65,15 @@ class DeviceRepository(
                     .decodeList<DeviceDetailsModel>()
 
                 Result.Success(data)
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
+                Log.e(TAG, "Gagal getDevicesWithDetails: ${e.message}", e)
                 Result.Error(e.message ?: "Gagal memuat daftar perangkat")
             }
         }
     }
 
-    // Method ini digunakan untuk mengambil detail satu perangkat berdasarkan ID beserta seluruh data foto dan tarif yang terkait.
     suspend fun getDeviceByIdWithDetails(deviceId: String): Result<DeviceDetailsModel> {
         return withContext(Dispatchers.IO) {
             try {
@@ -73,13 +86,15 @@ class DeviceRepository(
                     .decodeSingle<DeviceDetailsModel>()
 
                 Result.Success(data)
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
+                Log.e(TAG, "Gagal getDeviceByIdWithDetails ($deviceId): ${e.message}", e)
                 Result.Error(e.message ?: "Gagal memuat detail perangkat")
             }
         }
     }
 
-    // Method ini digunakan untuk menambahkan perangkat baru ke database sekaligus mencatat aktivitas penambahannya ke tabel device_logs.
     suspend fun addDevice(device: DeviceModel, actorId: String? = null): Result<DeviceModel> {
         return withContext(Dispatchers.IO) {
             try {
@@ -97,7 +112,10 @@ class DeviceRepository(
                     )
                 }
                 Result.Success(inserted)
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
+                Log.e(TAG, "Gagal addDevice: ${e.message}", e)
                 val message = if (e.message?.contains("23505") == true || e.message?.contains("unique", true) == true) {
                     "Serial Number konsol atau TV sudah digunakan perangkat lain"
                 } else {
@@ -108,7 +126,6 @@ class DeviceRepository(
         }
     }
 
-    // Method ini digunakan untuk memperbarui informasi perangkat dan mencatat perubahan status ke tabel device_logs jika status mengalami perubahan.
     suspend fun updateDevice(
         deviceId: String,
         device: DeviceModel,
@@ -119,26 +136,26 @@ class DeviceRepository(
         return withContext(Dispatchers.IO) {
             try {
                 val newStatus = device.status ?: "available"
+                val req = UpdateDeviceRequest(
+                    name = device.name,
+                    consoleType = device.consoleType,
+                    consoleSn = device.consoleSn,
+                    tvName = device.tvName,
+                    tvSn = device.tvSn,
+                    tvIpAddress = device.tvIpAddress,
+                    tvMacAddress = device.tvMacAddress,
+                    status = newStatus,
+                    description = device.description
+                )
 
                 val result = SupabaseClient.client
                     .from(devicesTable)
-                    .update({
-                        set("name", device.name)
-                        set("consol_type", device.consoleType)
-                        set("console_sn", device.consoleSn)
-                        set("tv_name", device.tvName)
-                        set("tv_sn", device.tvSn)
-                        set("description", device.description)
-                        set("tv_ip_address", device.tvIpAddress)
-                        set("tv_mac_address", device.tvMacAddress)
-                        set("status", newStatus)
-                    }) {
+                    .update(req) {
                         filter { eq("id", deviceId) }
                         select()
                     }
                     .decodeSingle<DeviceModel>()
 
-                // Catat otomatis ke device_logs hanya jika status perangkat berubah
                 if (!oldStatus.equals(newStatus, ignoreCase = true)) {
                     insertDeviceLog(
                         deviceId = deviceId,
@@ -150,7 +167,10 @@ class DeviceRepository(
                 }
 
                 Result.Success(result)
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
+                Log.e(TAG, "Gagal updateDevice ($deviceId): ${e.message}", e)
                 val msg = if (e.message?.contains("23505") == true || e.message?.contains("unique", true) == true) {
                     "Serial Number Konsol atau TV bentrok dengan unit lain"
                 } else {
@@ -161,7 +181,6 @@ class DeviceRepository(
         }
     }
 
-    // Method ini digunakan untuk menghapus data perangkat berdasarkan ID sekaligus membersihkan file foto terkait dari Supabase Storage.
     suspend fun deleteDevice(deviceId: String?): Result<Boolean> {
         return withContext(Dispatchers.IO) {
             try {
@@ -169,7 +188,6 @@ class DeviceRepository(
                     return@withContext Result.Error("ID perangkat tidak valid")
                 }
 
-                // Membersihkan file Storage terlebih dahulu sebelum baris perangkat dihapus.
                 runCatching {
                     val images = SupabaseClient.client
                         .from(deviceImagesTable)
@@ -192,15 +210,15 @@ class DeviceRepository(
                     }
 
                 Result.Success(true)
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
+                Log.e(TAG, "Gagal deleteDevice ($deviceId): ${e.message}", e)
                 Result.Error(e.message ?: "Gagal menghapus perangkat")
             }
         }
     }
 
-    // Manajemen foto perangkat pada tabel device_images dan bucket device-images
-
-    // Method ini digunakan untuk mengunggah foto perangkat ke Supabase Storage dan menyimpan informasi foto tersebut ke tabel device_images.
     suspend fun addDeviceImage(
         deviceId: String,
         imageBytes: ByteArray,
@@ -223,17 +241,15 @@ class DeviceRepository(
                 uploadedPath = uploaded.storagePath
 
                 if (isPrimary) {
+                    val clearReq = UpdateDeviceImagePrimaryRequest(isPrimary = false)
                     SupabaseClient.client
                         .from(deviceImagesTable)
-                        .update({
-                            set("is_primary", false)
-                        }) {
+                        .update(clearReq) {
                             filter { eq("device_id", deviceId) }
                         }
                 }
 
-                val newImage = DeviceImageModel(
-                    id = null,
+                val newImage = CreateDeviceImageRequest(
                     deviceId = deviceId,
                     imageUrl = uploaded.publicUrl,
                     storagePath = uploaded.storagePath,
@@ -246,17 +262,18 @@ class DeviceRepository(
                     .decodeSingle<DeviceImageModel>()
 
                 Result.Success(saved)
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
-                // Menghapus file Storage jika penyimpanan metadata ke database gagal.
                 uploadedPath?.let { path ->
                     runCatching { storageRepository.deleteImage(deviceImagesBucket, path) }
                 }
+                Log.e(TAG, "Gagal addDeviceImage ($deviceId): ${e.message}", e)
                 Result.Error(e.message ?: "Gagal menyimpan foto perangkat")
             }
         }
     }
 
-    // Method ini digunakan untuk menghapus data foto berdasarkan ID dari database sekaligus menghapus file fisiknya dari Supabase Storage.
     suspend fun deleteDeviceImage(
         imageId: String,
         storagePath: String?
@@ -274,32 +291,41 @@ class DeviceRepository(
                     }
 
                 Result.Success(true)
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
+                Log.e(TAG, "Gagal deleteDeviceImage ($imageId): ${e.message}", e)
                 Result.Error(e.message ?: "Gagal menghapus foto perangkat")
             }
         }
     }
 
-    // Manajemen tarif berbasis waktu pada tabel device_rates
-
-    // Method ini digunakan untuk menambahkan tarif shift baru ke tabel device_rates tanpa menonaktifkan tarif lainnya.
     suspend fun addDeviceRate(rate: DeviceRateModel): Result<DeviceRateModel> {
         return withContext(Dispatchers.IO) {
             try {
-                val newRate = rate.copy(id = null)
+                val newRate = CreateDeviceRateRequest(
+                    deviceId = rate.deviceId,
+                    rateName = rate.rateName,
+                    pricePerHour = rate.pricePerHour,
+                    effectiveFrom = rate.effectiveFrom,
+                    effectiveUntil = rate.effectiveUntil,
+                    isActive = rate.isActive
+                )
                 val saved = SupabaseClient.client
                     .from(deviceRatesTable)
                     .insert(newRate) { select() }
                     .decodeSingle<DeviceRateModel>()
 
                 Result.Success(saved)
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
+                Log.e(TAG, "Gagal addDeviceRate: ${e.message}", e)
                 Result.Error(e.message ?: "Gagal menambahkan tarif")
             }
         }
     }
 
-    // Method ini digunakan untuk menyimpan riwayat perubahan status perangkat ke tabel device_logs sebagai catatan aktivitas.
     private suspend fun insertDeviceLog(
         deviceId: String,
         actorId: String?,
@@ -308,47 +334,42 @@ class DeviceRepository(
         note: String
     ) {
         try {
-            SupabaseClient.client.from("device_logs").insert(
-                mapOf(
-                    "device_id" to deviceId,
-                    "actor_id" to actorId,
-                    "from_status" to fromStatus,
-                    "to_status" to toStatus,
-                    "note" to note
-                )
+            val req = CreateDeviceLogRequest(
+                deviceId = deviceId,
+                actorId = actorId,
+                fromStatus = fromStatus,
+                toStatus = toStatus,
+                note = note
             )
-        } catch (_: Exception) {
-            // Non-blocking audit log
+            SupabaseClient.client.from("device_logs").insert(req)
+        } catch (e: Exception) {
+            Log.e(TAG, "Gagal insertDeviceLog (non-fatal): ${e.message}", e)
         }
     }
 
-    // Method ini digunakan untuk memperbarui informasi tarif perangkat seperti nama shift, harga per jam, rentang waktu, dan status aktif.
     suspend fun updateDeviceRate(
         rateId: String,
         rate: DeviceRateModel
     ): Result<Boolean> {
         return withContext(Dispatchers.IO) {
             try {
+                val req = ToggleDeviceRateActiveRequest(isActive = rate.isActive)
                 SupabaseClient.client
                     .from(deviceRatesTable)
-                    .update({
-                        set("rate_name", rate.rateName)
-                        set("price_per_hour", rate.pricePerHour)
-                        set("effective_from", rate.effectiveFrom)
-                        set("effective_until", rate.effectiveUntil)
-                        set("is_active", rate.isActive)
-                    }) {
+                    .update(req) {
                         filter { eq("id", rateId) }
                     }
 
                 Result.Success(true)
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
+                Log.e(TAG, "Gagal updateDeviceRate ($rateId): ${e.message}", e)
                 Result.Error(e.message ?: "Gagal memperbarui tarif")
             }
         }
     }
 
-    // Method ini digunakan untuk menghapus satu data tarif perangkat dari tabel device_rates berdasarkan ID tarif.
     suspend fun deleteDeviceRate(rateId: String): Result<Boolean> {
         return withContext(Dispatchers.IO) {
             try {
@@ -359,7 +380,10 @@ class DeviceRepository(
                     }
 
                 Result.Success(true)
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
+                Log.e(TAG, "Gagal deleteDeviceRate ($rateId): ${e.message}", e)
                 Result.Error(e.message ?: "Gagal menghapus tarif")
             }
         }

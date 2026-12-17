@@ -73,10 +73,11 @@ class CashierFormFragment(
         }
 
         UserProfileModel(
-            id = existingUser?.id,
+            id = existingUser?.id.orEmpty(),
             name = name,
             email = existingUser?.email ?: email,
             phone = phone.ifEmpty { null },
+            role = existingUser?.role ?: "cashier",
             password = password,
             isActive = if (switchCashierActive.isChecked) 1 else 0
         )

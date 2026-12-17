@@ -5,17 +5,7 @@ import kotlinx.serialization.Serializable
 
 // ==================== MODEL BACA (SELECT) ====================
 
-@Serializable
-data class CashierFnbMenuItem(
-    val id: String,
-    @SerialName("category_id")
-    val categoryId: String,
-    val name: String,
-    val price: Int = 0,
-    val stock: Int = 0,
-    @SerialName("is_available")
-    val isAvailable: Boolean = true
-)
+
 
 data class CheckoutCartItem(
     val item: CashierFnbMenuItem,

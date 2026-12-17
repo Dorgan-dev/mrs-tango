@@ -20,21 +20,7 @@ data class CashierBookingCustomer(
     val email: String? = null
 )
 
-@Serializable
-data class CashierRefundItem(
-    val id: String? = null,
-    @SerialName("booking_id")
-    val bookingId: String,
-    @SerialName("processed_by")
-    val processedBy: String? = null,
-    @SerialName("refund_amount")
-    val refundAmount: Int = 0,
-    val reason: String = "",
-    @SerialName("refund_method")
-    val refundMethod: String = "transfer",
-    @SerialName("processed_at")
-    val processedAt: String? = null
-)
+
 
 @Serializable
 data class CashierBookingItem(

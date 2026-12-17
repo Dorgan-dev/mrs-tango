@@ -81,7 +81,7 @@ class FnbItemFormFragment(
 
             onSubmit(
                 FnbItemModel(
-                    id = existingItem?.id,
+                    id = existingItem?.id.orEmpty(),
                     categoryId = catId,
                     name = name,
                     price = price,

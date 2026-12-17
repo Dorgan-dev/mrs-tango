@@ -1,4 +1,3 @@
-
 package com.example.mrs_tango.cashier
 
 import android.os.Bundle
@@ -31,16 +30,13 @@ class CashierActivity : BaseDrawerActivity() {
 
     private val pageChangeCallback =
         object : ViewPager2.OnPageChangeCallback() {
-
             override fun onPageSelected(position: Int) {
                 super.onPageSelected(position)
-
                 with(binding) {
                     navToPageIndex.entries
                         .firstOrNull { it.value == position }
                         ?.key
                         ?.let { bottomNavView.menu.findItem(it)?.isChecked = true }
-
                     pageTitles.getOrNull(position)?.let {
                         updateToolbar(it)
                     }
@@ -54,7 +50,6 @@ class CashierActivity : BaseDrawerActivity() {
 
         binding = ActivityCashierBinding.inflate(layoutInflater)
         setContentView(binding.root)
-
         initDrawer(
             binding.drawerLayout,
             binding.navigationView,
@@ -89,16 +84,13 @@ class CashierActivity : BaseDrawerActivity() {
                     initialPaddingRight + bars.right,
                     0
                 )
-                drawerParams.topMargin =
-                    initialDrawerTop + bars.top
+                drawerParams.topMargin = initialDrawerTop + bars.top
 
-                drawerParams.bottomMargin =
-                    initialDrawerBottom + bars.bottom
+                drawerParams.bottomMargin = initialDrawerBottom + bars.bottom
 
                 navigationView.layoutParams = drawerParams
 
-                bottomParams.bottomMargin =
-                    initialBottomMargin + bars.bottom
+                bottomParams.bottomMargin = initialBottomMargin + bars.bottom
 
                 bottomNavView.layoutParams = bottomParams
 
@@ -111,13 +103,10 @@ class CashierActivity : BaseDrawerActivity() {
     private fun setupViewPagerAndBottomNav() = with(binding) {
         viewPager.adapter = CashierPagerAdapter(this@CashierActivity)
         viewPager.registerOnPageChangeCallback(pageChangeCallback)
-
         bottomNavView.setOnItemSelectedListener { item ->
             val pageIndex = navToPageIndex[item.itemId]
                 ?: return@setOnItemSelectedListener false
-
             toggleContent(useViewPager = true)
-
             if (viewPager.currentItem != pageIndex) {
                 viewPager.currentItem = pageIndex
             }
@@ -134,7 +123,6 @@ class CashierActivity : BaseDrawerActivity() {
         val pageIndex = navToPageIndex[menuItemId] ?: return
         toggleContent(useViewPager = true)
         binding.bottomNavView.selectedItemId = menuItemId
-
         if (binding.viewPager.currentItem != pageIndex) {
             binding.viewPager.currentItem = pageIndex
         }
@@ -144,19 +132,15 @@ class CashierActivity : BaseDrawerActivity() {
         when (itemId) {
             R.id.drawer_cashier_dashboard,
             R.id.nav_home -> navigateToTab(R.id.cashier_dashboard)
-            R.id.drawer_cashier_booking ->
-                navigateToTab(R.id.cashier_bookings)
-            R.id.drawer_cashier_session ->
-                navigateToTab(R.id.cashier_sessions)
-            R.id.drawer_cashier_transaction ->
-                navigateToTab(R.id.cashier_transactions)
+            R.id.drawer_cashier_booking -> navigateToTab(R.id.cashier_bookings)
+            R.id.drawer_cashier_session -> navigateToTab(R.id.cashier_sessions)
+            R.id.drawer_cashier_transaction -> navigateToTab(R.id.cashier_transactions)
         }
     }
 
     override fun onDestroy() {
         binding.viewPager.unregisterOnPageChangeCallback(pageChangeCallback)
         binding.viewPager.adapter = null
-
         super.onDestroy()
     }
 }

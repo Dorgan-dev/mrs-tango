@@ -13,15 +13,17 @@ data class FnbCategoryModel(
 
 @Serializable
 data class FnbItemModel(
-    val id: String? = null,
+    val id: String = "",
     @SerialName("category_id")
-    val categoryId: String,
-    val name: String,
-    val price: Int,
+    val categoryId: String = "",
+    val name: String = "",
+    val price: Int = 0,
     val stock: Int = 0,
     @SerialName("is_available")
     val isAvailable: Boolean = true
 )
+
+typealias CashierFnbMenuItem = FnbItemModel
 
 @Serializable
 data class FnbCategorySummary(

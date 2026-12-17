@@ -10,7 +10,7 @@ data class UserModel(
     val name: String? = null,
     val email: String = "",
     val avatar: String? = null,
-    val role: String,
+    val role: String = "customer",
     @SerialName("google_id")
     val googleId: String? = null,
     @SerialName("password_set")
@@ -29,6 +29,16 @@ data class UserModel(
 ) {
     val isActiveBool: Boolean get() = isActive == 1
 }
+
+typealias UserProfileModel = UserModel
+
+// Dipakai khusus untuk UPDATE profil customer
+@Serializable
+data class UpdateUserProfileRequest(
+    val name: String,
+    val phone: String? = null,
+    val avatar: String? = null
+)
 
 // Dipakai khusus untuk INSERT kasir baru (tanpa id & created_at, role dikunci "cashier")
 @Serializable

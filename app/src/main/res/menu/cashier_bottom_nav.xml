@@ -2,18 +2,18 @@
 <menu xmlns:android="http://schemas.android.com/apk/res/android">
     <item
         android:id="@+id/cashier_dashboard"
-        android:icon="@android:drawable/ic_menu_compass"
-        android:title="Dashboard" />
+        android:icon="@drawable/ic_dashboard"
+        android:title="Dasbor" />
     <item
         android:id="@+id/cashier_bookings"
-        android:icon="@android:drawable/ic_menu_my_calendar"
+        android:icon="@drawable/ic_booking"
         android:title="Booking" />
     <item
         android:id="@+id/cashier_sessions"
-        android:icon="@android:drawable/ic_media_play"
+        android:icon="@drawable/ic_list_play"
         android:title="Sesi Main" />
     <item
         android:id="@+id/cashier_transactions"
-        android:icon="@android:drawable/ic_menu_agenda"
+        android:icon="@drawable/ic_transaction"
         android:title="Transaksi" />
 </menu>
