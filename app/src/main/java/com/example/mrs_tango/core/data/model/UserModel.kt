@@ -32,6 +32,26 @@ data class UserModel(
 
 typealias UserProfileModel = UserModel
 
+// Dipakai khusus untuk INSERT customer baru (tanpa id, created_at, dsb)
+@Serializable
+data class CreateCustomerRequest(
+    val name: String? = null,
+    val email: String,
+    val avatar: String? = null,
+    val role: String = "customer",
+    @SerialName("google_id")
+    val googleId: String? = null,
+    @SerialName("password_set")
+    val passwordSet: Int = 1,
+    @SerialName("is_active")
+    val isActive: Int = 1,
+    val gender: String? = null,
+    @SerialName("birth_date")
+    val birthDate: String? = null,
+    val password: String? = null,
+    val phone: String? = null
+)
+
 // Dipakai khusus untuk UPDATE profil customer
 @Serializable
 data class UpdateUserProfileRequest(

@@ -2,7 +2,9 @@ package com.example.mrs_tango.core.data.repository
 
 import android.util.Log
 import com.example.mrs_tango.core.data.model.CreateDeviceImageRequest
+import com.example.mrs_tango.core.data.model.CreateDeviceLogRequest
 import com.example.mrs_tango.core.data.model.CreateDeviceRateRequest
+import com.example.mrs_tango.core.data.model.CreateDeviceRequest
 import com.example.mrs_tango.core.data.model.DeviceDetailsModel
 import com.example.mrs_tango.core.data.model.DeviceImageModel
 import com.example.mrs_tango.core.data.model.DeviceLogModel
@@ -50,8 +52,19 @@ class OwnerDeviceRepository(
     suspend fun createDevice(device: DeviceModel, actorId: String?): Result<DeviceModel> {
         return withContext(Dispatchers.IO) {
             try {
+                val req = CreateDeviceRequest(
+                    name = device.name,
+                    consoleType = device.consoleType,
+                    consoleSn = device.consoleSn,
+                    tvName = device.tvName,
+                    tvSn = device.tvSn,
+                    tvIpAddress = device.tvIpAddress,
+                    tvMacAddress = device.tvMacAddress,
+                    status = device.status ?: "available",
+                    description = device.description
+                )
                 val inserted = SupabaseClient.client.from("devices")
-                    .insert(device) { select() }
+                    .insert(req) { select() }
                     .decodeSingle<DeviceModel>()
 
                 inserted.id?.let { newId ->
@@ -133,7 +146,7 @@ class OwnerDeviceRepository(
             try {
                 storagePaths?.forEach { path ->
                     if (path.isNotBlank()) {
-                        storageRepository.deleteImage("device-images", path)
+                        storageRepository.deleteImage("devices-images", path)
                     }
                 }
                 SupabaseClient.client.from("devices").delete {
@@ -160,7 +173,7 @@ class OwnerDeviceRepository(
         return withContext(Dispatchers.IO) {
             try {
                 val upload = storageRepository.uploadImage(
-                    bucketName = "device-images",
+                    bucketName = "devices-images",
                     folderPrefix = "device_$deviceId",
                     bytes = imageBytes
                 )
@@ -221,7 +234,7 @@ class OwnerDeviceRepository(
         return withContext(Dispatchers.IO) {
             try {
                 if (storagePath.isNotBlank()) {
-                    storageRepository.deleteImage("device-images", storagePath)
+                    storageRepository.deleteImage("devices-images", storagePath)
                 }
                 SupabaseClient.client.from("device_images").delete {
                     filter { eq("id", imageId) }
@@ -325,14 +338,14 @@ class OwnerDeviceRepository(
         note: String?
     ) {
         try {
-            val log = DeviceLogModel(
+            val req = CreateDeviceLogRequest(
                 deviceId = deviceId,
                 actorId = actorId,
                 fromStatus = fromStatus,
                 toStatus = toStatus,
-                note = note
+                note = note ?: ""
             )
-            SupabaseClient.client.from("device_logs").insert(log)
+            SupabaseClient.client.from("device_logs").insert(req)
         } catch (e: Exception) {
             Log.e(TAG, "Gagal insertLog (non-fatal): ${e.message}", e)
         }

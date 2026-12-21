@@ -15,10 +15,8 @@ import com.example.mrs_tango.databinding.FragmentOwnerSettingsBinding
 import kotlinx.coroutines.launch
 
 class OwnerSettingsFragment : Fragment() {
-
     private var _binding: FragmentOwnerSettingsBinding? = null
     private val binding get() = _binding!!
-
     private val viewModel: OwnerSettingsViewModel by viewModels()
 
     // Menginflasi layout binding dan mengembalikan root view fragment.

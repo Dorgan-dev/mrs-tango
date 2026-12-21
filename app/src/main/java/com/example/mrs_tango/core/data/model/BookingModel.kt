@@ -44,6 +44,37 @@ data class BookingModel(
 )
 
 @Serializable
+data class CreateBookingRequest(
+    @SerialName("device_id")
+    val deviceId: String,
+    @SerialName("customer_id")
+    val customerId: String,
+    @SerialName("verified_by")
+    val verifiedBy: String? = null,
+    @SerialName("usage_date")
+    val usageDate: String,
+    @SerialName("start_time")
+    val startTime: String,
+    @SerialName("time_tipe")
+    val timeType: String? = "hourly",
+    @SerialName("end_time")
+    val endTime: String? = null,
+    @SerialName("duration_minutes")
+    val durationMinutes: Int? = null,
+    @SerialName("estimated_cost")
+    val estimatedCost: Int? = null,
+    @SerialName("dp_amount")
+    val dpAmount: Int? = null,
+    @SerialName("dp_proof_url")
+    val dpProofUrl: String? = null,
+    val status: String? = "pending",
+    @SerialName("cancle_reason")
+    val cancelReason: String? = null,
+    @SerialName("canceled_by")
+    val canceledBy: String? = null
+)
+
+@Serializable
 data class CancelBookingRequest(
     val status: String = "cancelled",
     @SerialName("cancle_reason")

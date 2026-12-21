@@ -1,6 +1,8 @@
 package com.example.mrs_tango.core.data.repository
 
 import android.util.Log
+import com.example.mrs_tango.core.data.model.CreateFnbCategoryRequest
+import com.example.mrs_tango.core.data.model.CreateFnbItemRequest
 import com.example.mrs_tango.core.data.model.FnbCategoryModel
 import com.example.mrs_tango.core.data.model.FnbItemModel
 import com.example.mrs_tango.core.data.model.FnbItemWithCategory
@@ -17,11 +19,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 class OwnerFnbRepository {
-
     companion object {
         private const val TAG = "OwnerFnbRepo"
     }
-
     private val client get() = SupabaseClient.client
     private val categoriesTable = "fnb_categories"
     private val itemsTable = "fnb_items"
@@ -36,8 +36,9 @@ class OwnerFnbRepository {
 
     suspend fun createCategory(name: String): Result<FnbCategoryModel> =
         ioResult("Gagal menambahkan kategori") {
+            val req = CreateFnbCategoryRequest(name = name, isActive = true)
             client.from(categoriesTable)
-                .insert(FnbCategoryModel(name = name, isActive = true)) { select() }
+                .insert(req) { select() }
                 .decodeSingle()
         }
 
@@ -74,8 +75,15 @@ class OwnerFnbRepository {
 
     suspend fun createItem(item: FnbItemModel): Result<FnbItemModel> =
         ioResult("Gagal menambahkan menu") {
+            val req = CreateFnbItemRequest(
+                categoryId = item.categoryId,
+                name = item.name,
+                price = item.price,
+                stock = item.stock,
+                isAvailable = item.isAvailable
+            )
             client.from(itemsTable)
-                .insert(item) { select() }
+                .insert(req) { select() }
                 .decodeSingle()
         }
 

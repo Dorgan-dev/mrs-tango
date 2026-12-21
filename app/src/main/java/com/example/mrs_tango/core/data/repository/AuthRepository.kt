@@ -1,5 +1,6 @@
 package com.example.mrs_tango.core.data.repository
 
+import com.example.mrs_tango.core.data.model.CreateCustomerRequest
 import com.example.mrs_tango.core.data.model.UserModel
 import com.example.mrs_tango.core.data.remote.SupabaseClient
 import com.example.mrs_tango.core.utils.Result
@@ -22,13 +23,25 @@ class AuthRepository {
                     return@withContext Result.Error("Email sudah terdaftar")
                 }
 
-                // 1. Timpa/set value 'role' secara spesifik menjadi "customer"
-                val customerUser = user.copy(role = "customer", passwordSet = 1)
+                // 1. Buat DTO Request untuk insert tanpa membawa properti 'id'
+                val req = CreateCustomerRequest(
+                    name = user.name,
+                    email = user.email,
+                    avatar = user.avatar,
+                    role = "customer",
+                    googleId = user.googleId,
+                    passwordSet = 1,
+                    isActive = 1,
+                    gender = user.gender,
+                    birthDate = user.birthDate,
+                    password = user.password,
+                    phone = user.phone
+                )
 
-                // 2. Insert menggunakan objek 'customerUser' yang baru
+                // 2. Insert menggunakan DTO request
                 val result = SupabaseClient.client
                     .from("users")
-                    .insert(customerUser) {
+                    .insert(req) {
                         select()
                     }
                     .decodeSingle<UserModel>()

@@ -3,13 +3,17 @@ package com.example.mrs_tango.cashier.booking
 import android.content.Context
 import android.os.Bundle
 import android.text.InputType
+import android.util.Log
+import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.ArrayAdapter
 import android.widget.EditText
+import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
+import android.widget.ProgressBar
 import android.widget.Spinner
 import android.widget.Toast
 import androidx.fragment.app.Fragment
@@ -20,15 +24,17 @@ import androidx.lifecycle.repeatOnLifecycle
 import androidx.recyclerview.widget.LinearLayoutManager
 import coil.load
 import com.example.mrs_tango.core.data.model.CashierBookingItem
+import com.example.mrs_tango.core.data.remote.SupabaseClient
 import com.example.mrs_tango.databinding.FragmentCashierBookingBinding
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import io.github.jan.supabase.storage.storage
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 class CashierBookingFragment : Fragment() {
-
     private var _binding: FragmentCashierBookingBinding? = null
     private val binding get() = _binding!!
-
     private val viewModel: CashierBookingViewModel by viewModels()
     private lateinit var adapter: CashierBookingAdapter
     private var currentCashierId: String = ""
@@ -70,17 +76,84 @@ class CashierBookingFragment : Fragment() {
         viewModel.loadBookings()
     }
 
-    private fun showProofDialog(imageUrl: String) {
-        val imageView = ImageView(requireContext()).apply {
-            adjustViewBounds = true
-            setPadding(32, 32, 32, 16)
-            load(imageUrl) { crossfade(true) }
+    private fun showProofDialog(rawProof: String) {
+        val rawValue = rawProof.trim()
+        if (rawValue.isBlank()) {
+            Toast.makeText(requireContext(), "Pelanggan belum mengunggah bukti DP", Toast.LENGTH_SHORT).show()
+            return
         }
+
+        val density = resources.displayMetrics.density
+        val container = FrameLayout(requireContext()).apply {
+            setPadding((16 * density).toInt(), (16 * density).toInt(), (16 * density).toInt(), 0)
+        }
+
+        val imageView = ImageView(requireContext()).apply {
+            layoutParams = FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                (360 * density).toInt()
+            )
+            scaleType = ImageView.ScaleType.FIT_CENTER
+            adjustViewBounds = true
+        }
+
+        val progressBar = ProgressBar(requireContext()).apply {
+            layoutParams = FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                Gravity.CENTER
+            )
+        }
+
+        container.addView(imageView)
+        container.addView(progressBar)
+
         MaterialAlertDialogBuilder(requireContext())
             .setTitle("Bukti Transfer DP")
-            .setView(imageView)
+            .setView(container)
             .setPositiveButton("Tutup", null)
             .show()
+
+        viewLifecycleOwner.lifecycleScope.launch {
+            val finalUrl = resolveAccessibleImageUrl(rawValue)
+            Log.d(TAG_PROOF, "Raw: $rawValue | Final URL: $finalUrl")
+
+            if (finalUrl.isBlank()) {
+                progressBar.visibility = View.GONE
+                context?.let {
+                    Toast.makeText(
+                        it,
+                        "URL bukti DP tidak valid (cek Logcat: $TAG_PROOF)",
+                        Toast.LENGTH_LONG
+                    ).show()
+                }
+                return@launch
+            }
+
+            imageView.load(finalUrl) {
+                crossfade(true)
+                listener(
+                    onSuccess = { _, _ ->
+                        progressBar.visibility = View.GONE
+                    },
+                    onError = { _, result ->
+                        progressBar.visibility = View.GONE
+                        Log.e(
+                            TAG_PROOF,
+                            "Gagal load gambar ($finalUrl): ${result.throwable.message}",
+                            result.throwable
+                        )
+                        context?.let {
+                            Toast.makeText(
+                                it,
+                                "Gagal memuat gambar: ${result.throwable.localizedMessage}",
+                                Toast.LENGTH_LONG
+                            ).show()
+                        }
+                    }
+                )
+            }
+        }
     }
 
     private fun showConfirmDialog(item: CashierBookingItem) {
@@ -183,8 +256,36 @@ class CashierBookingFragment : Fragment() {
         }
     }
 
+    private suspend fun resolveAccessibleImageUrl(rawValue: String): String {
+        if (rawValue.startsWith("http://") || rawValue.startsWith("https://")) {
+            return rawValue
+        }
+
+        if (rawValue.startsWith("content://") || rawValue.startsWith("file://")) {
+            Log.e(TAG_PROOF, "Database menyimpan URI lokal HP customer, bukan URL Supabase Storage: $rawValue")
+            return ""
+        }
+
+        val cleanPath = rawValue.removePrefix("/").removePrefix("$DP_BUCKET_NAME/")
+        return withContext(Dispatchers.IO) {
+            try {
+                SupabaseClient.client.storage.from(DP_BUCKET_NAME).publicUrl(cleanPath)
+                // Jika bucket PRIVATE, ganti baris di atas dengan:
+                // SupabaseClient.client.storage.from(DP_BUCKET_NAME).createSignedUrl(cleanPath, 10.minutes)
+            } catch (e: Exception) {
+                Log.e(TAG_PROOF, "Gagal resolve URL Storage: ${e.message}", e)
+                ""
+            }
+        }
+    }
+
     override fun onDestroyView() {
         super.onDestroyView()
         _binding = null
+    }
+
+    companion object {
+        private const val DP_BUCKET_NAME = "dp-proofs" // Pastikan sama persis dengan nama bucket di Supabase Storage
+        private const val TAG_PROOF = "CashierBookingProof"
     }
 }

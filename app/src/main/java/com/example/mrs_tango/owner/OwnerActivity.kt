@@ -77,7 +77,7 @@ class OwnerActivity : BaseDrawerActivity() {
             R.id.drawer_owner_logs, R.id.nav_log_device -> replaceFragment(OwnerDeviceLogFragment())
             R.id.nav_booking_history -> replaceFragment(CustomerBookingHistoryFragment())
             R.id.nav_fnb_catalog -> replaceFragment(OwnerFnbFragment())
-            R.id.nav_settings -> replaceFragment(OwnerSettingsFragment())
+            R.id.nav_settings, R.id.drawer_owner_settings -> replaceFragment(OwnerSettingsFragment())
         }
     }
 

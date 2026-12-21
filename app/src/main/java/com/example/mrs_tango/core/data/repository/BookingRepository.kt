@@ -4,6 +4,7 @@ import android.util.Log
 import com.example.mrs_tango.core.data.model.BookingDetailsModel
 import com.example.mrs_tango.core.data.model.BookingModel
 import com.example.mrs_tango.core.data.model.CancelBookingRequest
+import com.example.mrs_tango.core.data.model.CreateBookingRequest
 import com.example.mrs_tango.core.data.remote.SupabaseClient
 import com.example.mrs_tango.core.utils.Result
 import io.github.jan.supabase.postgrest.from
@@ -52,8 +53,25 @@ class BookingRepository(
                 val proofUrl = (uploadResult as Result.Success).data.publicUrl
                 val finalBooking = booking.copy(dpProofUrl = proofUrl)
 
+                val req = CreateBookingRequest(
+                    deviceId = finalBooking.deviceId,
+                    customerId = finalBooking.customerId,
+                    verifiedBy = finalBooking.verifiedBy,
+                    usageDate = finalBooking.usageDate,
+                    startTime = finalBooking.startTime,
+                    timeType = finalBooking.timeType,
+                    endTime = finalBooking.endTime,
+                    durationMinutes = finalBooking.durationMinutes,
+                    estimatedCost = finalBooking.estimatedCost,
+                    dpAmount = finalBooking.dpAmount,
+                    dpProofUrl = finalBooking.dpProofUrl,
+                    status = finalBooking.status ?: "pending",
+                    cancelReason = finalBooking.cancelReason,
+                    canceledBy = finalBooking.canceledBy
+                )
+
                 val inserted = SupabaseClient.client.from("bookings")
-                    .insert(finalBooking) { select() }
+                    .insert(req) { select() }
                     .decodeSingle<BookingModel>()
 
                 Result.Success(inserted)

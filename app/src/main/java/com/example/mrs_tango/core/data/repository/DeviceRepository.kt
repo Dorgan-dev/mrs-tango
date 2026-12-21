@@ -4,6 +4,7 @@ import android.util.Log
 import com.example.mrs_tango.core.data.model.CreateDeviceImageRequest
 import com.example.mrs_tango.core.data.model.CreateDeviceLogRequest
 import com.example.mrs_tango.core.data.model.CreateDeviceRateRequest
+import com.example.mrs_tango.core.data.model.CreateDeviceRequest
 import com.example.mrs_tango.core.data.model.DeviceDetailsModel
 import com.example.mrs_tango.core.data.model.DeviceImageModel
 import com.example.mrs_tango.core.data.model.DeviceModel
@@ -31,7 +32,7 @@ class DeviceRepository(
     private val devicesTable = "devices"
     private val deviceImagesTable = "device_images"
     private val deviceRatesTable = "device_rates"
-    private val deviceImagesBucket = "device-images"
+    private val deviceImagesBucket = "devices-images"
 
     suspend fun getAllDevices(): Result<List<DeviceModel>> {
         return withContext(Dispatchers.IO) {
@@ -98,8 +99,19 @@ class DeviceRepository(
     suspend fun addDevice(device: DeviceModel, actorId: String? = null): Result<DeviceModel> {
         return withContext(Dispatchers.IO) {
             try {
+                val req = CreateDeviceRequest(
+                    name = device.name,
+                    consoleType = device.consoleType,
+                    consoleSn = device.consoleSn,
+                    tvName = device.tvName,
+                    tvSn = device.tvSn,
+                    tvIpAddress = device.tvIpAddress,
+                    tvMacAddress = device.tvMacAddress,
+                    status = device.status ?: "available",
+                    description = device.description
+                )
                 val inserted = SupabaseClient.client.from("devices")
-                    .insert(device) { select() }
+                    .insert(req) { select() }
                     .decodeSingle<DeviceModel>()
 
                 inserted.id?.let { newId ->

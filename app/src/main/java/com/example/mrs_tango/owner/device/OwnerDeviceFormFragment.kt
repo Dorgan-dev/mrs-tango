@@ -36,12 +36,31 @@ class OwnerDeviceFormFragment(
     private val deviceRepository: DeviceRepository = DeviceRepository(),
     private val onSaved: () -> Unit
 ) : BottomSheetDialogFragment() {
-
     private var _binding: FragmentOwnerDeviceFormBinding? = null
     private val binding get() = _binding!!
     private var selectedImageUris = mutableListOf<Uri>()
     private val draftRates = mutableListOf<DeviceRateModel>()
     private val deletedRateIds = mutableListOf<String>()
+
+    private data class StatusOption(
+        val value: String,
+        val label: String
+    )
+
+    private val statusOptions = listOf(
+        StatusOption("available", "Tersedia"),
+        StatusOption("maintenance", "Perbaikan")
+    )
+
+    private fun statusLabelToValue(input: String): String =
+        statusOptions.firstOrNull {
+            it.label.equals(input, ignoreCase = true) || it.value.equals(input, ignoreCase = true)
+        }?.value ?: "available"
+
+    private fun statusValueToLabel(value: String?): String =
+        statusOptions.firstOrNull {
+            it.value.equals(value, ignoreCase = true)
+        }?.label ?: "Tersedia"
 
     private val pickMedia = registerForActivityResult(
         ActivityResultContracts.PickMultipleVisualMedia(5)
@@ -75,7 +94,11 @@ class OwnerDeviceFormFragment(
     // Method ini digunakan untuk mengatur pilihan status perangkat dan jenis konsol pada dropdown.
     private fun setupDropdowns() {
         binding.actvStatus.setAdapter(
-            ArrayAdapter(requireContext(), android.R.layout.simple_dropdown_item_1line, listOf("available", "booked", "in_use", "maintenance"))
+            ArrayAdapter(
+                requireContext(),
+                android.R.layout.simple_dropdown_item_1line,
+                statusOptions.map { it.label }
+            )
         )
         binding.actvConsoleType.setAdapter(
             ArrayAdapter(
@@ -92,7 +115,7 @@ class OwnerDeviceFormFragment(
             binding.tvFormTitle.text = "Edit Perangkat"
             binding.btnSaveDevice.text = "Simpan Perubahan"
             binding.etName.setText(existingDevice.name)
-            binding.actvStatus.setText(existingDevice.status ?: "available", false)
+            binding.actvStatus.setText(statusValueToLabel(existingDevice.status), false)
             binding.actvConsoleType.setText(existingDevice.consoleType, false)
             binding.etConsoleSn.setText(existingDevice.consoleSn)
             binding.etTvName.setText(existingDevice.tvName)
@@ -113,6 +136,7 @@ class OwnerDeviceFormFragment(
         } else {
             binding.tvFormTitle.text = "Tambah Perangkat Baru"
             binding.btnSaveDevice.text = "Simpan Perangkat"
+            binding.actvStatus.setText(statusValueToLabel("available"), false)
         }
         renderRateList()
     }
@@ -131,7 +155,7 @@ class OwnerDeviceFormFragment(
             val tvSn = binding.etTvSn.text.toString().trim()
 
             if (name.isEmpty()) {
-                binding.etName.error = "Nama unit tidak boleh kosong"
+                binding.etName.error = "Nama perangkat tidak boleh kosong"
                 return@setOnClickListener
             }
             if (consoleSn.isEmpty()) {
@@ -147,11 +171,14 @@ class OwnerDeviceFormFragment(
                 return@setOnClickListener
             }
 
+            val statusInput = binding.actvStatus.text.toString().trim()
+            val resolvedStatus = if (statusInput.isEmpty()) "available" else statusLabelToValue(statusInput)
+
             saveAllData(
                 DeviceModel(
                     id = existingDevice?.id,
                     name = name,
-                    status = binding.actvStatus.text.toString().trim().ifEmpty { "available" },
+                    status = resolvedStatus,
                     consoleType = binding.actvConsoleType.text.toString().trim().ifEmpty { null },
                     consoleSn = consoleSn,
                     tvName = binding.etTvName.text.toString().trim().ifEmpty { null },
@@ -226,7 +253,8 @@ class OwnerDeviceFormFragment(
                 return@setOnClickListener
             }
             if ((selectedStartTime == null) != (selectedEndTime == null)) {
-                Toast.makeText(requireContext(), "Isi kedua jam mulai & selesai, atau kosongkan keduanya untuk tarif 24 jam", Toast.LENGTH_SHORT).show()
+                Toast.makeText(requireContext(), "Isi kedua jam mulai & selesai, " +
+                        "atau kosongkan keduanya untuk tarif 24 jam", Toast.LENGTH_SHORT).show()
                 return@setOnClickListener
             }
             if (price <= 0) {
