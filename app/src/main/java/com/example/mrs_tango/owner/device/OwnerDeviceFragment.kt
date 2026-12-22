@@ -80,7 +80,8 @@ class OwnerDeviceFragment : Fragment() {
                     device = device,
                     onAddRate = viewModel::addRate,
                     onToggleRate = viewModel::toggleRate,
-                    onDeleteRate = viewModel::deleteRate
+                    onDeleteRate = viewModel::deleteRate,
+                    onPresetsApplied = viewModel::fetchDevices
                 ).show(parentFragmentManager, "DeviceRateBottomSheet")
             },
             onEditClick = { device -> openDeviceForm(existingDevice = device) },

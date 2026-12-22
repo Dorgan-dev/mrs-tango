@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+<androidx.core.widget.NestedScrollView
+    xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
@@ -19,6 +20,7 @@
             android:layout_marginBottom="16dp"
             android:background="#BDBDBD" />
 
+        <!-- Header -->
         <TextView
             android:id="@+id/tvSheetTitle"
             android:layout_width="match_parent"
@@ -89,6 +91,7 @@
                 android:inputType="number" />
         </com.google.android.material.textfield.TextInputLayout>
 
+        <!-- Rentang Waktu Berlaku -->
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -126,6 +129,7 @@
                 app:strokeColor="@color/dark_green" />
         </LinearLayout>
 
+        <!-- Aksi Simpan & Pilih Tarif -->
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnAddRate"
             android:layout_width="match_parent"
@@ -135,5 +139,17 @@
             android:text="+ Simpan Shift Tarif"
             android:textColor="@android:color/white" />
 
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnPickExistingRate"
+            style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="Pilih dari Tarif yang Sudah Ada"
+            android:textAllCaps="false"
+            android:textColor="@color/dark_green"
+            app:strokeColor="@color/dark_green" />
+
     </LinearLayout>
+
 </androidx.core.widget.NestedScrollView>

@@ -27,7 +27,8 @@ class OwnerDeviceRateFragment(
     private val device: DeviceDetailsModel,
     private val onAddRate: (DeviceRateModel) -> Unit,
     private val onToggleRate: (rateId: String, active: Boolean) -> Unit,
-    private val onDeleteRate: (rateId: String) -> Unit
+    private val onDeleteRate: (rateId: String) -> Unit,
+    private val onPresetsApplied: () -> Unit = {}
 ) : BottomSheetDialogFragment() {
 
     private var _binding: FragmentOwnerDeviceRateBinding? = null
@@ -68,6 +69,27 @@ class OwnerDeviceRateFragment(
         }
 
         binding.btnAddRate.setOnClickListener { submitNewRate() }
+
+        binding.btnPickExistingRate.setOnClickListener { openRatePresetPicker() }
+    }
+
+    // Membuka BottomSheet pemilih tarif preset yang sudah ada dari perangkat lain.
+    private fun openRatePresetPicker() {
+        val targetId = device.id
+        if (targetId.isNullOrBlank()) {
+            Toast.makeText(requireContext(), "ID perangkat tidak valid", Toast.LENGTH_SHORT).show()
+            return
+        }
+
+        val sheet = RatePresetPickerBottomSheet.newInstance(
+            deviceId = targetId,
+            deviceName = device.name
+        )
+        sheet.onPresetsApplied = {
+            onPresetsApplied()
+            dismiss()
+        }
+        sheet.show(parentFragmentManager, "RatePresetPicker")
     }
 
     // Memvalidasi input harga dan mengirimkan model tarif baru sebelum menutup bottom sheet.
