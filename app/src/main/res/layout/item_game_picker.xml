@@ -1,0 +1,86 @@
+<?xml version="1.0" encoding="utf-8"?>
+<com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginBottom="8dp"
+    app:cardBackgroundColor="@android:color/white"
+    app:cardCornerRadius="12dp"
+    app:cardElevation="1dp"
+    app:strokeColor="#EEEEEE"
+    app:strokeWidth="1dp">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:padding="8dp">
+
+        <CheckBox
+            android:id="@+id/cbGameSelected"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            app:buttonTint="@color/dark_green" />
+
+        <ImageView
+            android:id="@+id/imgCover"
+            android:layout_width="52dp"
+            android:layout_height="64dp"
+            android:layout_marginStart="4dp"
+            android:background="#EEEEEE"
+            android:contentDescription="Cover game"
+            android:scaleType="centerCrop"
+            tools:src="@drawable/ic_launcher_background" />
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="10dp"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/tvPickerGameName"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:maxLines="2"
+                android:textColor="@color/dark_green"
+                android:textSize="14sp"
+                android:textStyle="bold"
+                tools:text="EA Sports FC 26" />
+
+            <TextView
+                android:id="@+id/tvPickerGameGenre"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:background="#E8F5E9"
+                android:paddingHorizontal="8dp"
+                android:paddingVertical="2dp"
+                android:textColor="#1B5E20"
+                android:textSize="11sp"
+                tools:text="Sports" />
+        </LinearLayout>
+
+        <ImageButton
+            android:id="@+id/btnEditGame"
+            android:layout_width="36dp"
+            android:layout_height="36dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="Edit game"
+            android:src="@android:drawable/ic_menu_edit"
+            app:tint="@color/dark_green" />
+
+        <ImageButton
+            android:id="@+id/btnDeleteGame"
+            android:layout_width="36dp"
+            android:layout_height="36dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="Hapus game"
+            android:src="@android:drawable/ic_menu_delete"
+            app:tint="#C62828" />
+    </LinearLayout>
+</com.google.android.material.card.MaterialCardView>

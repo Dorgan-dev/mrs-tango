@@ -14,6 +14,7 @@ import com.example.mrs_tango.core.utils.toRupiah
 import com.example.mrs_tango.databinding.OwnerItemDeviceBinding
 
 class OwnerDeviceAdapter(
+    private val onItemClick: (DeviceDetailsModel) -> Unit,
     private val onPhotosClick: (DeviceDetailsModel) -> Unit,
     private val onRatesClick: (DeviceDetailsModel) -> Unit,
     private val onEditClick: (DeviceDetailsModel) -> Unit,
@@ -22,6 +23,7 @@ class OwnerDeviceAdapter(
 
     class ViewHolder(
         private val binding: OwnerItemDeviceBinding,
+        private val onItemClick: (DeviceDetailsModel) -> Unit,
         private val onPhotosClick: (DeviceDetailsModel) -> Unit,
         private val onRatesClick: (DeviceDetailsModel) -> Unit,
         private val onEditClick: (DeviceDetailsModel) -> Unit,
@@ -57,6 +59,10 @@ class OwnerDeviceAdapter(
                 activeRates.joinToString(" | ") {
                     "${it.rateName}: ${it.pricePerHour.toRupiah()}"
                 }
+            }
+
+            root.setOnClickListener {
+                onItemClick(device)
             }
 
             // Status perangkat
@@ -122,6 +128,7 @@ class OwnerDeviceAdapter(
 
         return ViewHolder(
             binding,
+            onItemClick,
             onPhotosClick,
             onRatesClick,
             onEditClick,

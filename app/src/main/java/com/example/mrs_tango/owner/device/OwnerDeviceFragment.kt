@@ -21,13 +21,13 @@ import com.example.mrs_tango.owner.device.manage.OwnerDeviceListState
 import com.example.mrs_tango.owner.device.manage.OwnerDeviceViewModel
 import com.example.mrs_tango.owner.device.rate.OwnerDeviceRateFragment
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import com.example.mrs_tango.core.ui.device.DeviceDetailBottomSheet
+import com.example.mrs_tango.core.ui.game.DeviceGamePickerBottomSheet
 import kotlinx.coroutines.launch
 
 class OwnerDeviceFragment : Fragment() {
-
     private var _binding: FragmentOwnerDeviceBinding? = null
     private val binding get() = _binding!!
-
     private val viewModel: OwnerDeviceViewModel by viewModels()
     private lateinit var adapter: OwnerDeviceAdapter
     private var currentOwnerId: String? = null
@@ -59,6 +59,7 @@ class OwnerDeviceFragment : Fragment() {
     // Menginisialisasi adapter perangkat dengan callback galeri, tarif, edit, dan hapus serta memasangnya ke RecyclerView.
     private fun setupRecyclerView() {
         adapter = OwnerDeviceAdapter(
+            onItemClick = ::openDeviceDetail,
             onPhotosClick = { device ->
                 OwnerDeviceGalleryFragment(
                     device = device,
@@ -145,6 +146,27 @@ class OwnerDeviceFragment : Fragment() {
         OwnerDeviceFormFragment(existingDevice = existingDevice) {
             viewModel.fetchDevices(currentOwnerId)
         }.show(parentFragmentManager, "DeviceFormBottomSheet")
+    }
+
+    // Membuka bottom sheet detail perangkat dalam mode staff (owner) agar tombol bawah menjadi Kelola Game Perangkat.
+    private fun openDeviceDetail(device: DeviceDetailsModel) {
+        val detailSheet = DeviceDetailBottomSheet.newInstance(
+            deviceId = device.id,
+            isStaffMode = true
+        )
+        detailSheet.onPrimaryActionClick = { detail ->
+            if (isAdded) {
+                val pickerSheet = DeviceGamePickerBottomSheet.newInstance(
+                    deviceId = detail.id,
+                    deviceName = detail.name
+                )
+                pickerSheet.onSaved = {
+                    if (detailSheet.isAdded) detailSheet.refreshDetail()
+                }
+                pickerSheet.show(parentFragmentManager, "DeviceGamePicker")
+            }
+        }
+        detailSheet.show(parentFragmentManager, "DeviceDetailBottomSheet")
     }
 
     // Menampilkan dialog konfirmasi sebelum menghapus perangkat beserta foto dan tarif terkait.

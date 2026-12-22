@@ -102,3 +102,75 @@ data class DeviceDetailsModel(
         return total
     }
 }
+
+@Serializable
+data class GameModel(
+    val id: String = "",
+    val name: String = "",
+    val genre: String = "",
+    val description: String? = null,
+    @SerialName("cover_url")
+    val coverUrl: String? = null,
+    @SerialName("storage_path")
+    val storagePath: String? = null
+)
+
+@Serializable
+data class DeviceGameLink(
+    val id: String = "",
+    @SerialName("device_id")
+    val deviceId: String = "",
+    @SerialName("game_id")
+    val gameId: String = "",
+    @SerialName("games")
+    val game: GameModel? = null
+)
+
+@Serializable
+data class DeviceFullDetail(
+    val id: String,
+    val name: String = "",
+    @SerialName("consol_type")
+    val consolType: String = "",
+    @SerialName("console_sn")
+    val consoleSn: String = "",
+    @SerialName("tv_name")
+    val tvName: String? = null,
+    @SerialName("tv_sn")
+    val tvSn: String? = null,
+    @SerialName("tv_ip_address")
+    val tvIpAddress: String? = null,
+    @SerialName("tv_mac_address")
+    val tvMacAddress: String? = null,
+    val status: String = "available",
+    val description: String? = null,
+    @SerialName("device_images")
+    val images: List<DeviceImageModel> = emptyList(),
+    @SerialName("device_rates")
+    val rates: List<DeviceRateModel> = emptyList(),
+    @SerialName("device_games")
+    val deviceGames: List<DeviceGameLink> = emptyList()
+) {
+    /** Mengambil URL foto utama (is_primary = true), fallback ke foto pertama */
+    fun getPrimaryImageUrl(): String? {
+        return images.firstOrNull { it.isPrimary }?.imageUrl
+            ?: images.sortedBy { it.sortOrder }.firstOrNull()?.imageUrl
+    }
+
+    /** Daftar game bersih yang sudah terinstal di perangkat ini */
+    fun getInstalledGames(): List<GameModel> {
+        return deviceGames.mapNotNull { it.game }.sortedBy { it.name.lowercase() }
+    }
+
+    /** Harga tarif aktif saat ini */
+    fun getActiveHourlyRate(): Int {
+        val now = Calendar.getInstance()
+        val nowMinutes = now.get(Calendar.HOUR_OF_DAY) * 60 + now.get(Calendar.MINUTE)
+        val activeRates = rates.filter { it.isActive }
+        val matched = activeRates.firstOrNull {
+            it.effectiveFrom != null && it.effectiveUntil != null && it.isApplicableAt(nowMinutes)
+        } ?: activeRates.firstOrNull { it.effectiveFrom == null && it.effectiveUntil == null }
+        ?: activeRates.firstOrNull()
+        return matched?.pricePerHour ?: 0
+    }
+}

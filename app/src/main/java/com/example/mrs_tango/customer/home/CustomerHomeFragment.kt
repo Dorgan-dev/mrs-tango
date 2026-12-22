@@ -13,8 +13,8 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import com.example.mrs_tango.core.base.BaseDrawerActivity
 import com.example.mrs_tango.core.data.repository.SessionRepository
+import com.example.mrs_tango.core.ui.device.DeviceDetailBottomSheet
 import com.example.mrs_tango.core.utils.Result
-import com.example.mrs_tango.customer.home.device_detail.CustomerDeviceDetailFragment
 import com.example.mrs_tango.databinding.FragmentCustomerHomeBinding
 import com.example.mrs_tango.owner.device.DeviceListState
 import com.example.mrs_tango.owner.device.DeviceViewModel
@@ -61,8 +61,26 @@ class CustomerHomeFragment : Fragment() {
                         is DeviceListState.Loading -> Unit
                         is DeviceListState.Success -> {
                             b.rvConsoles.adapter = CustomerDeviceAdapter(state.devices) { selectedDevice ->
-                                CustomerDeviceDetailFragment.newInstance(selectedDevice)
-                                    .show(parentFragmentManager, "DetailBottomSheet")
+                                val deviceId = selectedDevice.id
+                                if (deviceId.isNullOrBlank()) {
+                                    context?.let { safeCtx ->
+                                        Toast.makeText(safeCtx, "ID perangkat tidak ditemukan", Toast.LENGTH_SHORT).show()
+                                    }
+                                    return@CustomerDeviceAdapter
+                                }
+
+                                val detailSheet = DeviceDetailBottomSheet.newInstance(
+                                    deviceId = deviceId,
+                                    isStaffMode = false
+                                )
+                                detailSheet.onPrimaryActionClick = { detail ->
+                                    detailSheet.dismiss()
+                                    // Sementara: akan disambungkan ke alur booking dari CustomerDeviceDetailFragment
+                                    context?.let { safeCtx ->
+                                        Toast.makeText(safeCtx, "Siap booking: ${detail.name}", Toast.LENGTH_SHORT).show()
+                                    }
+                                }
+                                detailSheet.show(parentFragmentManager, "DetailBottomSheet")
                             }
                         }
                         is DeviceListState.Error -> {
