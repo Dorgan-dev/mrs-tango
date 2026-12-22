@@ -10,7 +10,8 @@ import com.example.mrs_tango.databinding.ItemOwnerCashierBinding
 
 class OwnerCashierAdapter(
     private val onToggleActive: (UserProfileModel, Boolean) -> Unit,
-    private val onEditClick: (UserProfileModel) -> Unit
+    private val onEditClick: (UserProfileModel) -> Unit,
+    private val onDeleteClick: (UserProfileModel) -> Unit
 ) : ListAdapter<UserProfileModel, OwnerCashierAdapter.ViewHolder>(DiffCallback) {
 
     inner class ViewHolder(private val binding: ItemOwnerCashierBinding) :
@@ -30,6 +31,7 @@ class OwnerCashierAdapter(
             }
 
             btnEditUser.setOnClickListener { onEditClick(user) }
+            binding.btnDeleteUser.setOnClickListener { onDeleteClick(user) }
         }
     }
 

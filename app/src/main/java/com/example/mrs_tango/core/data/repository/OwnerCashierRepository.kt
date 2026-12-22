@@ -2,6 +2,7 @@ package com.example.mrs_tango.core.data.repository
 
 import android.util.Log
 import com.example.mrs_tango.core.data.model.CreateCashierRequest
+import com.example.mrs_tango.core.data.model.SoftDeleteUserRequest
 import com.example.mrs_tango.core.data.model.ToggleUserActiveRequest
 import com.example.mrs_tango.core.data.model.UpdateCashierRequest
 import com.example.mrs_tango.core.data.model.UserProfileModel
@@ -12,6 +13,10 @@ import io.github.jan.supabase.postgrest.query.Order
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+import java.util.TimeZone
 
 class OwnerCashierRepository {
 
@@ -25,7 +30,10 @@ class OwnerCashierRepository {
         try {
             val list = SupabaseClient.client.from("users")
                 .select {
-                    filter { eq("role", ROLE_CASHIER) }
+                    filter {
+                        eq("role", ROLE_CASHIER)
+                        exact("deleted_at", null)
+                    }
                     order(column = "created_at", order = Order.DESCENDING)
                 }
                 .decodeList<UserProfileModel>()
@@ -127,5 +135,32 @@ class OwnerCashierRepository {
             Log.e(TAG, "Gagal toggleActive ($userId): ${e.message}", e)
             Result.Error(e.message ?: "Gagal mengubah status kasir")
         }
+    }
+
+    suspend fun softDeleteCashier(userId: String): Result<Boolean> {
+        return withContext(Dispatchers.IO) {
+            try {
+                val nowIso = formatUtcIso(System.currentTimeMillis())
+                SupabaseClient.client.from("users")
+                    .update(SoftDeleteUserRequest(isActive = 0, deletedAt = nowIso)) {
+                        filter {
+                            eq("id", userId)
+                            eq("role", "cashier")
+                        }
+                    }
+                Result.Success(true)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.e(TAG, "Gagal softDeleteCashier ($userId): ${e.message}", e)
+                Result.Error(e.message ?: "Gagal menghapus akun kasir")
+            }
+        }
+    }
+
+    private fun formatUtcIso(millis: Long): String {
+        val sdf = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss'Z'", Locale.US)
+        sdf.timeZone = TimeZone.getTimeZone("UTC")
+        return sdf.format(Date(millis))
     }
 }

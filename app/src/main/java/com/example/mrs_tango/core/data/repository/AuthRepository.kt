@@ -62,6 +62,7 @@ class AuthRepository {
                     .select {
                         filter {
                             eq("email", emailInput)
+                            exact("deleted_at", null) // Wajib agar hanya membaca akun yang belum dihapus
                         }
                     }
                     .decodeSingleOrNull<UserModel>()
@@ -71,7 +72,7 @@ class AuthRepository {
                 }
 
                 if (user.isActive == 0) { // 4. Validasi status akun aktif (opsional tapi disarankan)
-                    return@withContext Result.Error("Akun Anda dinonaktifkan")
+                    return@withContext Result.Error("Akun Anda dinonaktifkan. Hubungi Owner.")
                 }
 
                 Result.Success(user) // 5. Kembalikan objek UserModel lengkap (termasuk informasi role)

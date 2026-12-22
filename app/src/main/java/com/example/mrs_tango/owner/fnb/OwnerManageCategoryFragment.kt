@@ -1,11 +1,15 @@
 package com.example.mrs_tango.owner.fnb
 
+import android.content.res.ColorStateList
+import android.graphics.Color
 import android.os.Bundle
+import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.EditText
 import android.widget.LinearLayout
+import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
 import com.example.mrs_tango.core.data.model.FnbCategoryModel
@@ -17,14 +21,14 @@ class OwnerManageCategoryFragment(
     private val categories: List<FnbCategoryModel>,
     private val onAdd: (String) -> Unit,
     private val onUpdate: (id: String, name: String, isActive: Boolean) -> Unit,
-    private val onDelete: (id: String) -> Unit
+    private val onDeleteClick: (FnbCategoryModel) -> Unit
 ) : BottomSheetDialogFragment() {
 
-    // Method ini digunakan untuk membuat dan menampilkan tampilan Bottom Sheet yang berisi fitur tambah, ubah status, dan hapus kategori menu.
     override fun onCreateView(
         inflater: LayoutInflater, container: ViewGroup?,
         savedInstanceState: Bundle?
     ): View {
+        val scrollView = ScrollView(requireContext())
         val root = LinearLayout(requireContext()).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(48, 48, 48, 48)
@@ -40,6 +44,7 @@ class OwnerManageCategoryFragment(
         // Baris Tambah Kategori Baru
         val addRow = LinearLayout(requireContext()).apply {
             orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
             setPadding(0, 24, 0, 24)
         }
         val etNewCat = EditText(requireContext()).apply {
@@ -66,6 +71,7 @@ class OwnerManageCategoryFragment(
         categories.forEach { cat ->
             val row = LinearLayout(requireContext()).apply {
                 orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
                 setPadding(0, 12, 0, 12)
             }
             val tvName = TextView(requireContext()).apply {
@@ -82,13 +88,21 @@ class OwnerManageCategoryFragment(
             val btnDel = MaterialButton(
                 requireContext(),
                 null,
-                com.google.android.material.R.attr.materialButtonStyle
+                com.google.android.material.R.attr.materialButtonOutlinedStyle
             ).apply {
                 text = "Hapus"
-
+                isAllCaps = false
+                setTextColor(Color.parseColor("#C62828"))
+                strokeColor = ColorStateList.valueOf(Color.parseColor("#C62828"))
+                layoutParams = LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT
+                ).apply {
+                    marginStart = 16
+                }
                 setOnClickListener {
-                    cat.id?.let { onDelete(it) }
                     dismiss()
+                    onDeleteClick(cat) // Kirim objek FnbCategoryModel, bukan String id
                 }
             }
             row.addView(tvName)
@@ -97,6 +111,7 @@ class OwnerManageCategoryFragment(
             root.addView(row)
         }
 
-        return root
+        scrollView.addView(root)
+        return scrollView
     }
 }

@@ -97,12 +97,19 @@ class OwnerFnbViewModel(
     }
 
     // Menghapus kategori FnB berdasarkan ID, mereset filter jika terhapus, lalu memuat ulang data.
-    fun deleteCategory(categoryId: String) {
-        runAction(
-            successMessage = "Kategori dihapus",
-            onSuccess = { if (selectedCategoryId == categoryId) selectedCategoryId = null }
-        ) {
-            repository.deleteCategory(categoryId)
+    fun deleteCategory(categoryId: String, categoryName: String) {
+        viewModelScope.launch {
+            when (val res = repository.deleteCategory(categoryId)) {
+                is Result.Success -> {
+                    _actionState.emit(OwnerFnbActionState.Success("Kategori \"$categoryName\" berhasil dihapus"))
+                    loadAll()
+                }
+                is Result.Error -> {
+                    _actionState.emit(OwnerFnbActionState.Error(res.message))
+                }
+
+                else -> {}
+            }
         }
     }
 

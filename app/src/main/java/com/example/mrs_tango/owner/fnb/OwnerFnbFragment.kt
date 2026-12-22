@@ -79,7 +79,7 @@ class OwnerFnbFragment : Fragment() {
                 categories = viewModel.getCachedCategories(),
                 onAdd = { name -> viewModel.addCategory(name) },
                 onUpdate = { id, name, active -> viewModel.updateCategory(id, name, active) },
-                onDelete = { id -> viewModel.deleteCategory(id) }
+                onDeleteClick = { category -> showDeleteCategoryDialog(category) }
             ).show(parentFragmentManager, "ManageCategories")
         }
 
@@ -152,6 +152,21 @@ class OwnerFnbFragment : Fragment() {
                 }
             }
         }
+    }
+
+    private fun showDeleteCategoryDialog(category: FnbCategoryModel) {
+        val categoryId = category.id ?: return
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle("Hapus Kategori?")
+            .setMessage(
+                "Kategori \"${category.name}\" akan dihapus. " +
+                        "Kategori hanya dapat dihapus jika tidak lagi memiliki menu di dalamnya."
+            )
+            .setNegativeButton("Batal", null)
+            .setPositiveButton("Hapus") { _, _ ->
+                viewModel.deleteCategory(categoryId, category.name)
+            }
+            .show()
     }
 
     // Method ini digunakan untuk membersihkan referensi View Binding ketika tampilan fragment dihancurkan agar mencegah kebocoran memori.

@@ -104,4 +104,29 @@ class OwnerCashierViewModel(
             loadUsers()
         }
     }
+
+    fun deleteCashier(user: UserProfileModel) {
+        val userId = user.id
+        if (userId.isBlank()) {
+            viewModelScope.launch {
+                _actionState.emit(OwnerCashierActionState.Error("ID kasir tidak valid"))
+            }
+            return
+        }
+        viewModelScope.launch {
+            when (val res = repository.softDeleteCashier(userId)) {
+                is Result.Success -> {
+                    _actionState.emit(
+                        OwnerCashierActionState.Success("Akun kasir \"${user.name ?: user.email}\" berhasil dihapus")
+                    )
+                    loadUsers()
+                }
+                is Result.Error -> {
+                    _actionState.emit(OwnerCashierActionState.Error(res.message))
+                }
+
+                else -> {}
+            }
+        }
+    }
 }

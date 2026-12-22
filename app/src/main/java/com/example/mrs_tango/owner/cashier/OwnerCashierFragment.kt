@@ -11,7 +11,9 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.recyclerview.widget.LinearLayoutManager
+import com.example.mrs_tango.core.data.model.UserProfileModel
 import com.example.mrs_tango.databinding.FragmentOwnerCashierBinding
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import kotlinx.coroutines.launch
 
 class OwnerCashierFragment : Fragment() {
@@ -47,6 +49,9 @@ class OwnerCashierFragment : Fragment() {
                         isActive = updated.isActiveBool
                     )
                 }.show(parentFragmentManager, "EditCashier")
+            },
+            onDeleteClick = { user ->
+                showDeleteCashierDialog(user)
             }
         )
 
@@ -107,6 +112,21 @@ class OwnerCashierFragment : Fragment() {
                 }
             }
         }
+    }
+
+    private fun showDeleteCashierDialog(user: UserProfileModel) {
+        val label = user.name?.ifBlank { null } ?: user.email
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle("Hapus Akun Kasir?")
+            .setMessage(
+                "Akun \"$label\" akan dihapus dan tidak dapat login lagi.\n\n" +
+                        "Riwayat booking, sesi bermain, dan transaksi yang pernah ditangani kasir ini tetap tersimpan aman."
+            )
+            .setNegativeButton("Batal", null)
+            .setPositiveButton("Hapus") { _, _ ->
+                viewModel.deleteCashier(user)
+            }
+            .show()
     }
 
     // Membersihkan referensi view binding untuk mencegah memory leak saat view dihancurkan.

@@ -82,11 +82,23 @@
                 android:textSize="12sp" />
 
             <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnDeleteUser"
+                style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="8dp"
+                android:text="Hapus"
+                android:textAllCaps="false"
+                android:textColor="@color/light_red"
+                android:textSize="12sp"
+                app:strokeColor="@color/light_red" />
+
+            <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnEditUser"
                 style="@style/Widget.MaterialComponents.Button.TextButton"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Edit Role / Data"
+                android:text="Edit Data"
                 android:textColor="#1565C0"
                 android:textSize="12sp" />
         </LinearLayout>
