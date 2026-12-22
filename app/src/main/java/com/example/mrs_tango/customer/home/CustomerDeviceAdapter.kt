@@ -1,5 +1,6 @@
 package com.example.mrs_tango.customer.home
 
+import android.graphics.Color
 import android.view.LayoutInflater
 import android.view.ViewGroup
 import androidx.recyclerview.widget.RecyclerView
@@ -26,6 +27,22 @@ class CustomerDeviceAdapter(
                 error(R.drawable.ic_launcher_background)
                 fallback(R.drawable.ic_launcher_background)
             }
+
+            val status = device.status?.lowercase()
+            val isAvailable = status == "available"
+
+            // Unit selain "available" dibuat sedikit redup, tetapi tetap tampil & bisa diklik
+            binding.root.alpha = if (isAvailable) 1.0f else 0.78f
+
+            val (statusText, statusColor) = when (status) {
+                "available" -> "Tersedia" to "#1B5E20"
+                "maintenance" -> "Perbaikan" to "#C62828"
+                "booked" -> "Dibooking" to "#E65100"
+                "in_use" -> "Dipakai" to "#1565C0"
+                else -> status?.uppercase() to "#616161"
+            }
+            binding.status.text = statusText
+            binding.status.setTextColor(Color.parseColor(statusColor))
 
             binding.root.setOnClickListener {
                 onItemClick(device)

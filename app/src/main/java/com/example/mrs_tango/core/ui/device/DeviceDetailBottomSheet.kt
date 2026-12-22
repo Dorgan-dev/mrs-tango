@@ -197,10 +197,23 @@ class DeviceDetailBottomSheet : BottomSheetDialogFragment() {
         if (isStaffMode) {
             binding.btnBooking.isEnabled = true
             binding.btnBooking.text = "Kelola Game Perangkat"
+            binding.btnBooking.backgroundTintList =
+                ColorStateList.valueOf(resources.getColor(R.color.dark_green, null))
         } else {
-            val canBook = detail.status.equals("available", ignoreCase = true)
+            val statusLower = detail.status.lowercase()
+            val canBook = statusLower == "available"
             binding.btnBooking.isEnabled = canBook
-            binding.btnBooking.text = if (canBook) "Booking Perangkat" else "Perangkat Tidak Tersedia"
+            binding.btnBooking.text = when (statusLower) {
+                "available" -> "Booking Perangkat"
+                "maintenance" -> "Sedang Perbaikan (Tidak Bisa Dibooking)"
+                "booked" -> "Sudah Dibooking"
+                "in_use" -> "Sedang Dipakai"
+                else -> "Perangkat Tidak Tersedia"
+            }
+            binding.btnBooking.backgroundTintList = ColorStateList.valueOf(
+                if (canBook) resources.getColor(R.color.dark_green, null)
+                else Color.parseColor("#9E9E9E")
+            )
         }
     }
 

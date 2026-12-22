@@ -49,8 +49,9 @@ data class CreateCustomerRequest(
     @SerialName("birth_date")
     val birthDate: String? = null,
     val password: String? = null,
-    val phone: String? = null
-)
+    val phone: String? = null,
+    @SerialName("deleted_at")
+    val deletedAt: String? = null)
 
 // Dipakai khusus untuk UPDATE profil customer
 @Serializable
@@ -92,4 +93,12 @@ data class UpdateCashierRequest(
 data class ToggleUserActiveRequest(
     @SerialName("is_active")
     val isActive: Int
+)
+
+@Serializable
+data class SoftDeleteUserRequest(
+    @SerialName("is_active")
+    val isActive: Int = 0,
+    @SerialName("deleted_at")
+    val deletedAt: String
 )

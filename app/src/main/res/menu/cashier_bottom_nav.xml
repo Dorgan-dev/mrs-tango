@@ -9,6 +9,10 @@
         android:icon="@drawable/ic_booking"
         android:title="Booking" />
     <item
+        android:id="@+id/cashier_devices"
+        android:icon="@drawable/ic_device"
+        android:title="Booking" />
+    <item
         android:id="@+id/cashier_sessions"
         android:icon="@drawable/ic_list_play"
         android:title="Sesi Main" />

@@ -1,5 +1,6 @@
 package com.example.mrs_tango.customer.booking
 
+import android.annotation.SuppressLint
 import android.app.DatePickerDialog
 import android.app.TimePickerDialog
 import android.content.Context
@@ -21,12 +22,17 @@ import coil.load
 import com.example.mrs_tango.R
 import com.example.mrs_tango.core.data.model.BookingModel
 import com.example.mrs_tango.core.data.model.DeviceDetailsModel
+import com.example.mrs_tango.core.data.model.StoreSettingsForm
+import com.example.mrs_tango.core.data.repository.OwnerSettingsRepository
 import com.example.mrs_tango.core.utils.ImageCompressor
-import com.example.mrs_tango.core.utils.QrCodeGenerator
+import com.example.mrs_tango.core.utils.QrisDynamicGenerator
+import com.example.mrs_tango.core.utils.Result
 import com.example.mrs_tango.core.utils.toRupiah
 import com.example.mrs_tango.databinding.FragmentCustomerBookingBinding
-import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Locale
@@ -36,9 +42,15 @@ class CustomerBookingFragment : Fragment() {
 
     private var _binding: FragmentCustomerBookingBinding? = null
     private val binding get() = _binding!!
+
     private val viewModel: BookingViewModel by viewModels()
+    private val settingsRepository = OwnerSettingsRepository()
+
     private var deviceId: String = ""
     private var currentDevice: DeviceDetailsModel? = null
+    private var currentSettings: StoreSettingsForm? = null
+    private var qrisRenderJob: Job? = null
+
     private var selectedDate: String = ""
     private var selectedHour: Int = 12
     private var selectedMinute: Int = 0
@@ -79,7 +91,9 @@ class CustomerBookingFragment : Fragment() {
         initDefaultDateTime()
         setupListeners()
         observeViewModel()
+
         viewModel.loadBookingFormData(deviceId)
+        loadStoreSettings()
     }
 
     private fun initDefaultDateTime() {
@@ -89,14 +103,12 @@ class CustomerBookingFragment : Fragment() {
         selectedHour = calendar.get(Calendar.HOUR_OF_DAY)
         selectedMinute = 0
 
-        // Sesuaikan ID etDate & etStartTime jika di fragment_booking.xml berbeda
         binding.etUsageDate.setText(selectedDate)
         binding.etStartTime.setText(String.format(Locale.US, "%02d:%02d", selectedHour, selectedMinute))
         binding.tilDuration.editText?.setText(selectedDurationHours.toString())
     }
 
     private fun setupListeners() {
-        // 1. Pilih Tanggal Main
         binding.etUsageDate.setOnClickListener {
             val calendar = Calendar.getInstance()
             val picker = DatePickerDialog(
@@ -113,7 +125,6 @@ class CustomerBookingFragment : Fragment() {
             picker.show()
         }
 
-        // 2. Pilih Jam Mulai (Format 24 Jam)
         binding.etStartTime.setOnClickListener {
             TimePickerDialog(
                 requireContext(),
@@ -129,43 +140,63 @@ class CustomerBookingFragment : Fragment() {
             ).show()
         }
 
-        // 3. Ubah Durasi Jam Main
         binding.tilDuration.editText?.doAfterTextChanged { editable ->
             val hours = editable?.toString()?.toIntOrNull()
             selectedDurationHours = if (hours != null && hours > 0) hours else 1
             recalculatePriceAndDp()
         }
 
-        // 4. Pilih Tipe Booking (Per Jam vs Open Bill)
         binding.rgBookingType.setOnCheckedChangeListener { _, checkedId ->
             selectedTimeType = if (checkedId == R.id.rbOpenBill) "free_play" else "per_hour"
             binding.tilDuration.visibility = if (selectedTimeType == "per_hour") View.VISIBLE else View.GONE
             recalculatePriceAndDp()
         }
 
-        // 5. Pilih Foto Bukti Transfer DP
         binding.cardPickDpProof.setOnClickListener {
             pickProofLauncher.launch(
                 PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
             )
         }
 
-        // 6. Tombol Konfirmasi Booking
         binding.btnConfirmBooking.setOnClickListener {
             validateAndSubmit()
         }
     }
 
+    @SuppressLint("SetTextI18n")
+    private fun loadStoreSettings() {
+        viewLifecycleOwner.lifecycleScope.launch {
+            when (val res = settingsRepository.getSettings()) {
+                is Result.Success -> {
+                    currentSettings = res.data
+                    renderDynamicQris()
+                }
+                is Result.Error -> {
+                    val b = _binding ?: return@launch
+                    b.ivQrisCode.visibility = View.GONE
+                    b.tvStorePaymentTitle.text = "QRIS gagal dimuat: ${res.message}"
+                }
+
+                else -> {}
+            }
+        }
+    }
+
+    @SuppressLint("SetTextI18n")
     private fun recalculatePriceAndDp() {
         val device = currentDevice ?: return
 
         if (selectedTimeType == "per_hour") {
             val total = device.calculateTotalCost(selectedHour, selectedMinute, selectedDurationHours)
             val dp = total / 2
+            val endHour = (selectedHour + selectedDurationHours) % 24
+            val endTimeFormatted = String.format(Locale.US, "%02d:%02d", endHour, selectedMinute)
 
             calculatedEstimatedCost = total
             calculatedDpAmount = dp
 
+            binding.tvEndTimeInfo.text = "Perkiraan Selesai: $endTimeFormatted"
+            binding.tvEstimatedCost.text = "Estimasi Biaya: ${total.toRupiah()}"
             binding.tvEstimatedTotal.text = "Estimasi Total ($selectedDurationHours Jam): ${total.toRupiah()}"
             binding.tvDpRequired.text = "Wajib DP (50%): ${dp.toRupiah()}"
         } else {
@@ -174,8 +205,71 @@ class CustomerBookingFragment : Fragment() {
             calculatedEstimatedCost = null
             calculatedDpAmount = firstHourRate
 
+            binding.tvEndTimeInfo.text = "Perkiraan Selesai: Fleksibel (Open Bill)"
+            binding.tvEstimatedCost.text = "Tarif Jam Pertama: ${firstHourRate.toRupiah()}"
             binding.tvEstimatedTotal.text = "Estimasi Total: Dihitung saat selesai (Open Bill)"
             binding.tvDpRequired.text = "Wajib DP (Tarif 1 Jam): ${firstHourRate.toRupiah()}"
+        }
+
+        // Perbarui QRIS setiap kali nominal DP berubah
+        renderDynamicQris()
+    }
+
+    @SuppressLint("SetTextI18n")
+    private fun renderDynamicQris() {
+        val b = _binding ?: return
+        val amount = calculatedDpAmount
+
+        if (amount <= 0) {
+            qrisRenderJob?.cancel()
+            b.ivQrisCode.visibility = View.GONE
+            b.tvStorePaymentTitle.text = "Menunggu perhitungan nominal DP..."
+            return
+        }
+
+        val settings = currentSettings
+        if (settings == null) {
+            b.ivQrisCode.visibility = View.GONE
+            b.tvStorePaymentTitle.text = "Memuat QRIS toko..."
+            return
+        }
+
+        val merchantName = QrisDynamicGenerator.resolveMerchantName(settings)
+        when (val qrisRes = QrisDynamicGenerator.buildDynamicPayload(
+            staticPayload = settings.qrisPayload,
+            amount = amount,
+            merchantNameOverride = merchantName
+        )) {
+            is Result.Success -> {
+                val generated = qrisRes.data
+                val label = generated.appliedMerchantName.ifEmpty { "QRIS Toko" }
+                b.tvStorePaymentTitle.text = "Scan QRIS — $label (${amount.toRupiah()})"
+
+                // Batalkan render sebelumnya agar tidak tumpang tindih saat user mengetik durasi
+                qrisRenderJob?.cancel()
+                qrisRenderJob = viewLifecycleOwner.lifecycleScope.launch {
+                    val bitmap = withContext(Dispatchers.Default) {
+                        QrisDynamicGenerator.generateQrBitmap(generated.payload, sizePx = 560)
+                    }
+                    val safeBinding = _binding ?: return@launch
+                    if (bitmap != null) {
+                        safeBinding.ivQrisCode.visibility = View.VISIBLE
+                        safeBinding.ivQrisCode.setImageBitmap(bitmap)
+                    } else {
+                        safeBinding.ivQrisCode.visibility = View.GONE
+                        context?.let {
+                            Toast.makeText(it, "Gagal merender gambar QRIS", Toast.LENGTH_SHORT).show()
+                        }
+                    }
+                }
+            }
+            is Result.Error -> {
+                qrisRenderJob?.cancel()
+                b.ivQrisCode.visibility = View.GONE
+                b.tvStorePaymentTitle.text = "QRIS belum siap: ${qrisRes.message}"
+            }
+
+            else -> {}
         }
     }
 
@@ -243,68 +337,88 @@ class CustomerBookingFragment : Fragment() {
         viewModel.submitBooking(booking, compressedBytes)
     }
 
+    // Contoh kerangka — sesuaikan nama State/Flow dengan BookingViewModel.kt milikmu
     private fun observeViewModel() {
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
 
+                // 1. State data awal formulir (detail perangkat)
                 launch {
                     viewModel.formInitState.collect { state ->
+                        val b = _binding ?: return@collect
                         when (state) {
                             is BookingFormInitState.Loading -> {
-                                binding.btnConfirmBooking.isEnabled = false
+                                b.progressBar.visibility = View.VISIBLE
+                                b.btnConfirmBooking.isEnabled = false
                             }
                             is BookingFormInitState.Ready -> {
-                                binding.btnConfirmBooking.isEnabled = true
-                                currentDevice = state.device
-                                binding.tvDeviceTitle.text = state.device.name
-                                binding.tvStorePaymentTitle.text = "Scan QRIS — ${state.storeName}"
+                                val isSubmitting = viewModel.actionState.value is BookingActionState.Loading
+                                b.progressBar.visibility = if (isSubmitting) View.VISIBLE else View.GONE
+                                b.btnConfirmBooking.isEnabled = !isSubmitting
 
-                                val qrBitmap = QrCodeGenerator.generateBitmap(state.qrisString)
-                                if (qrBitmap != null) {
-                                    binding.ivQrisCode.setImageBitmap(qrBitmap)
+                                currentDevice = state.device
+                                b.tvDeviceTitle.text = state.device.name
+
+                                val firstRate = state.device
+                                    .getRateAt(selectedHour, selectedMinute)?.pricePerHour ?: 0
+                                b.tvDeviceRate.text = if (firstRate > 0) {
+                                    "Tarif: ${firstRate.toRupiah()} / jam"
+                                } else {
+                                    "Tarif belum diatur"
                                 }
 
+                                // Hitung estimasi & DP lalu otomatis render QRIS dinamis
                                 recalculatePriceAndDp()
                             }
                             is BookingFormInitState.Error -> {
-                                Toast.makeText(requireContext(), state.message, Toast.LENGTH_LONG).show()
+                                b.progressBar.visibility = View.GONE
+                                b.btnConfirmBooking.isEnabled = false
+                                context?.let {
+                                    Toast.makeText(it, state.message, Toast.LENGTH_LONG).show()
+                                }
                             }
                         }
                     }
                 }
 
+                // 2. State hasil pengajuan booking & upload bukti DP
                 launch {
                     viewModel.actionState.collect { state ->
+                        val b = _binding ?: return@collect
                         when (state) {
+                            is BookingActionState.Idle -> Unit
                             is BookingActionState.Loading -> {
-                                binding.btnConfirmBooking.isEnabled = false
-                                binding.btnConfirmBooking.text = "Mengunggah & Mengirim..."
+                                b.progressBar.visibility = View.VISIBLE
+                                b.btnConfirmBooking.isEnabled = false
                             }
                             is BookingActionState.Success -> {
-                                binding.btnConfirmBooking.isEnabled = true
-                                binding.btnConfirmBooking.text = "Konfirmasi Booking"
-                                MaterialAlertDialogBuilder(requireContext())
-                                    .setTitle("Pesanan Terkirim")
-                                    .setMessage(state.message)
-                                    .setCancelable(false)
-                                    .setPositiveButton("OK") { _, _ ->
-                                        parentFragmentManager.popBackStack()
-                                    }
-                                    .show()
+                                b.progressBar.visibility = View.GONE
+                                b.btnConfirmBooking.isEnabled = true
+                                context?.let {
+                                    Toast.makeText(it, state.message, Toast.LENGTH_LONG).show()
+                                }
                                 viewModel.resetActionState()
+                                parentFragmentManager.popBackStack()
                             }
                             is BookingActionState.Error -> {
-                                binding.btnConfirmBooking.isEnabled = true
-                                binding.btnConfirmBooking.text = "Konfirmasi Booking"
-                                Toast.makeText(requireContext(), state.message, Toast.LENGTH_LONG).show()
+                                b.progressBar.visibility = View.GONE
+                                b.btnConfirmBooking.isEnabled = true
+                                context?.let {
+                                    Toast.makeText(it, state.message, Toast.LENGTH_LONG).show()
+                                }
                                 viewModel.resetActionState()
                             }
-                            is BookingActionState.Idle -> {}
                         }
                     }
                 }
             }
         }
+    }
+
+    override fun onDestroyView() {
+        super.onDestroyView()
+        qrisRenderJob?.cancel()
+        _binding = null
     }
 
     companion object {

@@ -16,12 +16,18 @@ import androidx.lifecycle.repeatOnLifecycle
 import com.example.mrs_tango.core.data.model.CashierFnbMenuItem
 import com.example.mrs_tango.core.data.model.CashierSessionItem
 import com.example.mrs_tango.core.data.model.CheckoutCartItem
+import com.example.mrs_tango.core.data.model.StoreSettingsForm
+import com.example.mrs_tango.core.utils.QrisDynamicGenerator
+import com.example.mrs_tango.core.utils.Result
 import com.example.mrs_tango.core.utils.toRupiah
 import com.example.mrs_tango.databinding.BottomSheetCashierCheckoutBinding
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 class CashierCheckoutBottomSheet(
     private val session: CashierSessionItem,
@@ -31,9 +37,10 @@ class CashierCheckoutBottomSheet(
 
     private var _binding: BottomSheetCashierCheckoutBinding? = null
     private val binding get() = _binding!!
-
     private val viewModel: CashierTransactionViewModel by viewModels()
 
+    private var currentSettings: StoreSettingsForm? = null
+    private var qrisRenderJob: Job? = null
     private val cartMap = linkedMapOf<String, CheckoutCartItem>()
     private var availableMenus: List<CashierFnbMenuItem> = emptyList()
     private val finalGamingTotal: Int = session.estimatedCurrentGamingCost()
@@ -50,7 +57,7 @@ class CashierCheckoutBottomSheet(
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
-
+        viewModel.loadStoreSettings()
         binding.tvCheckoutTitle.text = "Checkout — ${session.device?.name ?: "Unit PS"}"
         binding.tvCheckoutMeta.text =
             "Pelanggan: ${session.customer?.name ?: "Walk-In"} • Berjalan: ${session.elapsedMinutesNow()} menit"
@@ -59,14 +66,19 @@ class CashierCheckoutBottomSheet(
 
         binding.chipPayCash.setOnClickListener {
             selectedMethod = "cash"
+            qrisRenderJob?.cancel()
+            binding.cardQrisPreview.visibility = View.GONE
             recalculateSummary()
         }
         binding.chipPayQris.setOnClickListener {
             selectedMethod = "qris"
             autofillExactAmount()
+            renderDynamicQris()
         }
         binding.chipPayTransfer.setOnClickListener {
             selectedMethod = "transfer"
+            qrisRenderJob?.cancel()
+            binding.cardQrisPreview.visibility = View.GONE
             autofillExactAmount()
         }
 
@@ -155,7 +167,10 @@ class CashierCheckoutBottomSheet(
 
             val btnMinus = MaterialButton(requireContext()).apply {
                 text = "-"
-                layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+                layoutParams = LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT
+                )
                 setOnClickListener {
                     val newQty = entry.quantity - 1
                     if (newQty <= 0) cartMap.remove(entry.item.id)
@@ -168,7 +183,10 @@ class CashierCheckoutBottomSheet(
 
             val btnPlus = MaterialButton(requireContext()).apply {
                 text = "+"
-                layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+                layoutParams = LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT
+                )
                 setOnClickListener {
                     if (entry.quantity + 1 > entry.item.stock) {
                         Toast.makeText(requireContext(), "Melebihi stok (${entry.item.stock})", Toast.LENGTH_SHORT).show()
@@ -190,7 +208,8 @@ class CashierCheckoutBottomSheet(
 
     private fun currentFnbTotal(): Int = cartMap.values.sumOf { it.subtotal }
 
-    private fun currentRemainingDue(): Int = (finalGamingTotal + currentFnbTotal() - dpPaid).coerceAtLeast(0)
+    private fun currentRemainingDue(): Int =
+        (finalGamingTotal + currentFnbTotal() - dpPaid).coerceAtLeast(0)
 
     private fun recalculateSummary() {
         val fnbTotal = currentFnbTotal()
@@ -205,6 +224,9 @@ class CashierCheckoutBottomSheet(
         }
         binding.tvRemainingDue.text = "Sisa Tagihan: ${remaining.toRupiah()}"
         updateChangeDisplay()
+        if (selectedMethod == "qris") {
+            renderDynamicQris()
+        }
     }
 
     private fun autofillExactAmount() {
@@ -225,9 +247,19 @@ class CashierCheckoutBottomSheet(
     private fun observeViewModel() {
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                // <-- SESUAIKAN NAMA FLOW: ganti `fnbMenu` jika di CashierTransactionViewModel bernama lain (mis. fnbMenus)
                 launch {
                     viewModel.fnbMenuState.collect { menus ->
                         availableMenus = menus
+                    }
+                }
+
+                launch {
+                    viewModel.storeSettings.collect { settings ->
+                        currentSettings = settings
+                        if (selectedMethod == "qris") {
+                            renderDynamicQris()
+                        }
                     }
                 }
 
@@ -269,7 +301,79 @@ class CashierCheckoutBottomSheet(
         }
     }
 
+    private fun renderDynamicQris() {
+        qrisRenderJob?.cancel()
+        if (selectedMethod != "qris") {
+            binding.cardQrisPreview.visibility = View.GONE
+            return
+        }
+        binding.cardQrisPreview.visibility = View.VISIBLE
+
+        val remaining = currentRemainingDue()
+        if (remaining <= 0) {
+            binding.imgDynamicQris.setImageDrawable(null)
+            binding.imgDynamicQris.visibility = View.GONE
+            binding.tvQrisMerchantLabel.text = "Tagihan Lunas"
+            binding.tvQrisNominalInfo.text = "Sisa Tagihan: Rp 0"
+            binding.tvQrisStatusNote.text = "Tidak perlu pemindaian QRIS (sudah tertutup DP)."
+            return
+        }
+
+        val settings = currentSettings
+        if (settings == null) {
+            binding.imgDynamicQris.setImageDrawable(null)
+            binding.imgDynamicQris.visibility = View.GONE
+            binding.tvQrisMerchantLabel.text = "Memuat QRIS..."
+            binding.tvQrisNominalInfo.text = "Nominal: ${remaining.toRupiah()}"
+            binding.tvQrisStatusNote.text = "Mengambil pengaturan toko & QRIS terbaru."
+            return
+        }
+
+        val merchantName = QrisDynamicGenerator.resolveMerchantName(settings)
+        when (val qrisResult = QrisDynamicGenerator.buildDynamicPayload(
+            staticPayload = settings.qrisPayload,
+            amount = remaining,
+            merchantNameOverride = merchantName
+        )) {
+            is Result.Success -> {
+                val generated = qrisResult.data
+                binding.tvQrisMerchantLabel.text = generated.appliedMerchantName.ifEmpty { "QRIS Toko" }
+                binding.tvQrisNominalInfo.text = "Nominal Otomatis: ${remaining.toRupiah()}"
+                binding.tvQrisStatusNote.text = "Menyiapkan kode QR..."
+
+                qrisRenderJob = viewLifecycleOwner.lifecycleScope.launch {
+                    val bitmap = withContext(Dispatchers.Default) {
+                        QrisDynamicGenerator.generateQrBitmap(generated.payload, sizePx = 560)
+                    }
+                    val b = _binding ?: return@launch
+                    if (selectedMethod != "qris" || currentRemainingDue() != remaining) return@launch
+
+                    if (bitmap != null) {
+                        b.imgDynamicQris.visibility = View.VISIBLE
+                        b.imgDynamicQris.setImageBitmap(bitmap)
+                        b.tvQrisStatusNote.text =
+                            "Pindai dengan e-wallet / m-banking — nominal & nama toko sudah disematkan."
+                    } else {
+                        b.imgDynamicQris.setImageDrawable(null)
+                        b.imgDynamicQris.visibility = View.GONE
+                        b.tvQrisStatusNote.text = "Gagal merender gambar QR."
+                    }
+                }
+            }
+            is Result.Error -> {
+                binding.imgDynamicQris.setImageDrawable(null)
+                binding.imgDynamicQris.visibility = View.GONE
+                binding.tvQrisMerchantLabel.text = "QRIS Belum Siap"
+                binding.tvQrisNominalInfo.text = "Nominal: ${remaining.toRupiah()}"
+                binding.tvQrisStatusNote.text = qrisResult.message
+            }
+
+            else -> {}
+        }
+    }
+
     override fun onDestroyView() {
+        qrisRenderJob?.cancel()
         super.onDestroyView()
         _binding = null
     }

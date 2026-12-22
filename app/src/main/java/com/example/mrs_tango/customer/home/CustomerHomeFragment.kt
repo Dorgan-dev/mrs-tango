@@ -15,6 +15,7 @@ import com.example.mrs_tango.core.base.BaseDrawerActivity
 import com.example.mrs_tango.core.data.repository.SessionRepository
 import com.example.mrs_tango.core.ui.device.DeviceDetailBottomSheet
 import com.example.mrs_tango.core.utils.Result
+import com.example.mrs_tango.customer.booking.CustomerBookingFragment
 import com.example.mrs_tango.databinding.FragmentCustomerHomeBinding
 import com.example.mrs_tango.owner.device.DeviceListState
 import com.example.mrs_tango.owner.device.DeviceViewModel
@@ -73,12 +74,42 @@ class CustomerHomeFragment : Fragment() {
                                     deviceId = deviceId,
                                     isStaffMode = false
                                 )
-                                detailSheet.onPrimaryActionClick = { detail ->
-                                    detailSheet.dismiss()
-                                    // Sementara: akan disambungkan ke alur booking dari CustomerDeviceDetailFragment
-                                    context?.let { safeCtx ->
-                                        Toast.makeText(safeCtx, "Siap booking: ${detail.name}", Toast.LENGTH_SHORT).show()
+                                detailSheet.onPrimaryActionClick = onPrimaryActionClick@{ detail ->
+                                    if (!isAdded) return@onPrimaryActionClick
+
+                                    // Guard tambahan agar unit non-available tetap tidak bisa masuk ke form booking
+                                    if (!detail.status.equals("available", ignoreCase = true)) {
+                                        context?.let { safeCtx ->
+                                            Toast.makeText(
+                                                safeCtx,
+                                                "Perangkat sedang tidak tersedia (${detail.status})",
+                                                Toast.LENGTH_SHORT
+                                            ).show()
+                                        }
+                                        return@onPrimaryActionClick
                                     }
+
+                                    val hostContainerId = this@CustomerHomeFragment.id
+                                    if (hostContainerId == View.NO_ID || hostContainerId == 0) {
+                                        context?.let { safeCtx ->
+                                            Toast.makeText(safeCtx, "Container navigasi tidak ditemukan", Toast.LENGTH_SHORT).show()
+                                        }
+                                        return@onPrimaryActionClick
+                                    }
+
+                                    val activeRate = detail.getActiveHourlyRate()
+                                    val bookingFragment = CustomerBookingFragment.newInstance(
+                                        deviceId = detail.id,
+                                        deviceName = detail.name,
+                                        pricePerHour = if (activeRate > 0) activeRate.toDouble() else null
+                                    )
+
+                                    val fm = parentFragmentManager
+                                    detailSheet.dismiss()
+                                    fm.beginTransaction()
+                                        .replace(hostContainerId, bookingFragment)
+                                        .addToBackStack(null)
+                                        .commit()
                                 }
                                 detailSheet.show(parentFragmentManager, "DetailBottomSheet")
                             }

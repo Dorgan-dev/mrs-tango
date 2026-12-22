@@ -17,13 +17,15 @@ class CashierActivity : BaseDrawerActivity() {
     private val navToPageIndex = mapOf(
         R.id.cashier_dashboard to 0,
         R.id.cashier_bookings to 1,
-        R.id.cashier_sessions to 2,
-        R.id.cashier_transactions to 3
+        R.id.cashier_devices to 2,
+        R.id.cashier_sessions to 3,
+        R.id.cashier_transactions to 4
     )
 
     private val pageTitles = arrayOf(
         "Dashboard Kasir",
         "Verifikasi Booking",
+        "Daftar Perangkat",
         "Sesi Bermain",
         "Riwayat Transaksi"
     )

@@ -6,7 +6,9 @@ import com.example.mrs_tango.core.data.model.CashierFnbMenuItem
 import com.example.mrs_tango.core.data.model.CashierSessionItem
 import com.example.mrs_tango.core.data.model.CashierTransactionDetail
 import com.example.mrs_tango.core.data.model.CheckoutCartItem
+import com.example.mrs_tango.core.data.model.StoreSettingsForm
 import com.example.mrs_tango.core.data.repository.CashierTransactionRepository
+import com.example.mrs_tango.core.data.repository.OwnerSettingsRepository
 import com.example.mrs_tango.core.utils.Result
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -28,6 +30,7 @@ sealed class CashierTrxListState {
         val transactions: List<CashierTransactionDetail>,
         val totalRevenue: Int
     ) : CashierTrxListState()
+
     data class Error(val message: String) : CashierTrxListState()
 }
 
@@ -39,7 +42,8 @@ sealed class CheckoutSubmitState {
 }
 
 class CashierTransactionViewModel(
-    private val repository: CashierTransactionRepository = CashierTransactionRepository()
+    private val repository: CashierTransactionRepository = CashierTransactionRepository(),
+    private val settingsRepository: OwnerSettingsRepository = OwnerSettingsRepository()
 ) : ViewModel() {
 
     private val _trxListState = MutableStateFlow<CashierTrxListState>(CashierTrxListState.Loading)
@@ -53,6 +57,9 @@ class CashierTransactionViewModel(
 
     private val _toastMessage = MutableSharedFlow<String>(extraBufferCapacity = 1)
     val toastMessage: SharedFlow<String> = _toastMessage.asSharedFlow()
+
+    private val _storeSettings = MutableStateFlow<StoreSettingsForm?>(null)
+    val storeSettings: StateFlow<StoreSettingsForm?> = _storeSettings.asStateFlow()
 
     fun loadFnbMenu() {
         viewModelScope.launch {
@@ -92,11 +99,22 @@ class CashierTransactionViewModel(
                         changeAmount = res.data.changeAmount
                     )
                 }
+
                 is Result.Error -> {
                     _checkoutState.value = CheckoutSubmitState.Error(res.message)
                     _toastMessage.emit("Checkout gagal: ${res.message}")
                 }
 
+                else -> {}
+            }
+        }
+    }
+
+    fun loadStoreSettings() {
+        viewModelScope.launch {
+            when (val res = settingsRepository.getSettings()) {
+                is Result.Success -> _storeSettings.value = res.data
+                is Result.Error -> _toastMessage.emit("Gagal memuat pengaturan QRIS: ${res.message}")
                 else -> {}
             }
         }
@@ -113,6 +131,7 @@ class CashierTransactionViewModel(
                         .sumOf { it.grandTotal }
                     _trxListState.value = CashierTrxListState.Success(res.data, paidTotal)
                 }
+
                 is Result.Error -> {
                     _trxListState.value = CashierTrxListState.Error(res.message)
                     _toastMessage.emit("Error: ${res.message}")
