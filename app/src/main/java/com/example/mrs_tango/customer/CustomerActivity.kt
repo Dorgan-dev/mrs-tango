@@ -14,7 +14,8 @@ import com.example.mrs_tango.core.base.BaseDrawerActivity
 import com.example.mrs_tango.customer.fnb.CustomerFnbCatalogFragment
 import com.example.mrs_tango.customer.home.CustomerHomeFragment
 import com.example.mrs_tango.customer.notification.CustomerNotificationFragment
-import com.example.mrs_tango.customer.profile.CustomerProfileFragment
+import com.example.mrs_tango.core.ui.profile.ProfileFragment
+import com.example.mrs_tango.customer.booking.history.CustomerBookingHistoryFragment
 import com.example.mrs_tango.customer.schedule.CustomerScheduleFragment
 import com.example.mrs_tango.customer.transaction.CustomerTransactionHistoryFragment
 import com.example.mrs_tango.databinding.ActivityCustomerBinding
@@ -77,7 +78,7 @@ class CustomerActivity : BaseDrawerActivity() {
                 }
                 R.id.profile -> {
                     currentMainTitle = "Profil"
-                    replaceFragment(CustomerProfileFragment(), currentMainTitle)
+                    replaceFragment(ProfileFragment(), currentMainTitle)
                     true
                 }
                 else -> false
@@ -131,22 +132,34 @@ class CustomerActivity : BaseDrawerActivity() {
         }
     }
 
+    override fun onProfileMenuItemSelected(itemId: Int) {
+        when (itemId) {
+            R.id.customer_profile_settings -> Toast.makeText(this, "Fitur Pengaturan segera hadir", Toast.LENGTH_SHORT).show()
+            R.id.customer_profile_booking_history -> supportFragmentManager.beginTransaction()
+                .replace(binding.fragmentContainer.id, CustomerBookingHistoryFragment())
+                .addToBackStack(null)
+                .commit()
+            R.id.customer_profile_loyalty -> Toast.makeText(this, "Fitur Poin Royalti segera hadir", Toast.LENGTH_SHORT).show()
+            else -> super.onProfileMenuItemSelected(itemId)
+        }
+    }
+
     override fun onDrawerItemSelected(itemId: Int) {
         when (itemId) {
-            R.id.nav_home -> {
+            R.id.drawer_customer_profile -> {
+                binding.bottomNavView.selectedItemId = R.id.profile
+            }
+            R.id.drawer_customer_home -> {
                 binding.bottomNavView.selectedItemId = R.id.home
             }
-            R.id.nav_booking_history -> {
-                binding.bottomNavView.selectedItemId = R.id.schedule
+            R.id.drawer_customer_booking_history -> {
+                replaceFragment(CustomerBookingHistoryFragment(), "Riwayat Booking")
             }
-            R.id.nav_fnb_catalog -> {
+            R.id.drawer_customer_fnb_catalog -> {
                 replaceFragment(CustomerFnbCatalogFragment(), "Katalog FnB")
             }
-            R.id.nav_transactions -> {
+            R.id.drawer_customer_transactions -> {
                 replaceFragment(CustomerTransactionHistoryFragment(), "Riwayat Transaksi")
-            }
-            R.id.nav_profile -> {
-                binding.bottomNavView.selectedItemId = R.id.profile
             }
         }
     }

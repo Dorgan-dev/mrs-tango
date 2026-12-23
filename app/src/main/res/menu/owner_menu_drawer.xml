@@ -1,30 +1,36 @@
 <?xml version="1.0" encoding="utf-8"?>
-<menu xmlns:android="http://schemas.android.com/apk/res/android">
+<menu xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
     <group android:checkableBehavior="single">
         <item
+            android:id="@+id/drawer_owner_profile"
+            android:icon="@drawable/ic_profile"
+            android:title="Profil Saya" />
+        <item
             android:id="@+id/drawer_owner_dashboard"
-            android:icon="@android:drawable/ic_menu_compass"
-            android:title="Dashboard Ringkasan" />
+            android:icon="@drawable/ic_dashboard"
+            android:title="Dasbor" />
         <item
             android:id="@+id/drawer_owner_logs"
-            android:icon="@android:drawable/ic_menu_recent_history"
-            android:title="Log Aktivitas Perangkat" />
+            android:icon="@drawable/ic_log"
+            android:title="Log Perangkat" />
         <item
-            android:id="@+id/drawer_owner_users"
-            android:icon="@android:drawable/ic_menu_myplaces"
-            android:title="Kelola Kasir &amp; Pengguna" />
+            android:id="@+id/drawer_owner_cashier"
+            android:icon="@drawable/ic_cashier"
+            android:title="Kelola Kasir" />
         <item
             android:id="@+id/drawer_owner_settings"
-            android:icon="@android:drawable/ic_menu_preferences"
-            android:title="Pengaturan Toko &amp; QRIS" />
+            android:icon="@drawable/ic_setting"
+            android:title="Pengaturan Toko" />
     </group>
 
     <item android:title="Akun">
         <menu>
             <item
-                android:id="@+id/nav_logout"
-                android:icon="@android:drawable/ic_lock_power_off"
-                android:title="Keluar" />
+                android:id="@+id/drawer_logout"
+                android:icon="@drawable/ic_logout"
+                android:title="Keluar"
+                android:textColor="@color/light_red"/>
         </menu>
     </item>
 </menu>

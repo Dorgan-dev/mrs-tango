@@ -1,4 +1,4 @@
-package com.example.mrs_tango.customer.profile
+package com.example.mrs_tango.core.ui.profile
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope

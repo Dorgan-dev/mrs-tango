@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:id="@+id/profile_edit_account" android:title="Akun dan Profil" />
+    <item android:id="@+id/customer_profile_settings" android:title="Pengaturan" />
+    <item android:id="@+id/customer_profile_booking_history" android:title="Riwayat Booking" />
+    <item android:id="@+id/customer_profile_loyalty" android:title="Poin Royalti" />
+    <item android:id="@+id/profile_terms" android:title="Syarat dan Ketentuan Izireps" />
+    <item android:id="@+id/profile_help" android:title="Bantuan" />
+</menu>

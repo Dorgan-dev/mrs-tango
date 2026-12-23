@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:id="@+id/profile_edit_account" android:title="Akun dan Profil" />
+    <item android:id="@+id/cashier_profile_booking" android:title="Verifikasi Booking" />
+    <item android:id="@+id/cashier_profile_session" android:title="Sesi Bermain" />
+    <item android:id="@+id/cashier_profile_transaction" android:title="Riwayat Transaksi" />
+    <item android:id="@+id/profile_terms" android:title="Syarat dan Ketentuan Izireps" />
+    <item android:id="@+id/profile_help" android:title="Bantuan" />
+</menu>

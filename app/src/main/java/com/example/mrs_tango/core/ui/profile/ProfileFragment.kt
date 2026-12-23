@@ -1,4 +1,4 @@
-package com.example.mrs_tango.customer.profile
+package com.example.mrs_tango.core.ui.profile
 
 import android.content.Context
 import android.net.Uri
@@ -6,12 +6,15 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.PopupMenu
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.core.view.GravityCompat
-import androidx.drawerlayout.widget.DrawerLayout
+import androidx.annotation.MenuRes
+import androidx.core.content.ContextCompat
+import androidx.core.content.edit
+import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
 import androidx.lifecycle.Lifecycle
@@ -19,22 +22,22 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import coil.load
 import com.example.mrs_tango.R
+import com.example.mrs_tango.core.base.BaseDrawerActivity
 import com.example.mrs_tango.core.data.model.UserModel
 import com.example.mrs_tango.core.utils.ImageCompressor
-import com.example.mrs_tango.customer.booking.history.CustomerBookingHistoryFragment
 import com.example.mrs_tango.databinding.BottomSheetEditProfileBinding
-import com.example.mrs_tango.databinding.FragmentCustomerProfileBinding
+import com.example.mrs_tango.databinding.FragmentProfileBinding
 import com.google.android.material.bottomsheet.BottomSheetDialog
-import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.navigation.NavigationView
 import kotlinx.coroutines.launch
-import androidx.core.content.edit
 
-class CustomerProfileFragment : Fragment() {
+class ProfileFragment : Fragment() {
 
-    private var _binding: FragmentCustomerProfileBinding? = null
+    private var _binding: FragmentProfileBinding? = null
     private val binding get() = _binding!!
+
     private val viewModel: ProfileViewModel by viewModels()
+
     private var currentUserId = ""
     private var currentUser: UserModel? = null
     private var selectedImageUri: Uri? = null
@@ -47,105 +50,97 @@ class CustomerProfileFragment : Fragment() {
         if (uri != null) {
             selectedImageUri = uri
             editSheetBinding?.ivEditAvatar?.load(uri) { crossfade(true) }
-            binding.ivAvatar.load(uri) { crossfade(true) }
         }
     }
 
-    // Membuat tampilan halaman profil pengguna.
     override fun onCreateView(
         inflater: LayoutInflater,
         container: ViewGroup?,
         savedInstanceState: Bundle?
     ): View {
-        _binding = FragmentCustomerProfileBinding.inflate(inflater, container, false)
+        _binding = FragmentProfileBinding.inflate(inflater, container, false)
         return binding.root
     }
 
-    // Menginisialisasi data pengguna, listener, dan pengamatan ViewModel.
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
 
         val prefs = requireContext().getSharedPreferences("user_pref", Context.MODE_PRIVATE)
         currentUserId = prefs.getString("user_id", "") ?: ""
+        val role = (prefs.getString("user_role", null) ?: prefs.getString("role", "customer"))
+            ?.lowercase() ?: "customer"
 
-        binding.tvName.text = prefs.getString("user_name", "Pengguna")
+        binding.tvName.text = prefs.getString("user_name", null) ?: prefs.getString("name", "Pengguna")
         binding.tvEmail.text = prefs.getString("user_email", "-")
-
-        setupListeners()
-        observeViewModel()
-
-        if (currentUserId.isNotEmpty()) {
-            viewModel.fetchProfile(currentUserId)
+        binding.tvRoleBadge.text = when (role) {
+            "owner" -> "OWNER"
+            "cashier", "kasir" -> "KASIR"
+            else -> "CUSTOMER"
         }
-    }
 
-    // Mengatur aksi tombol dan navigasi pada halaman profil.
-    private fun setupListeners() {
+        val menuRes = when (role) {
+            "owner"     -> R.menu.owner_profile_menu
+            "cashier"   -> R.menu.cashier_profile_menu
+            else        -> R.menu.customer_profile_menu
+        }
+        renderMenuFromXml(menuRes)
+
         binding.btnEditProfile.setOnClickListener { showEditProfileBottomSheet() }
         binding.cvAvatar.setOnClickListener { showEditProfileBottomSheet() }
-        binding.menuAkun.setOnClickListener { showEditProfileBottomSheet() }
+        binding.btnLogout.setOnClickListener { (activity as? BaseDrawerActivity)?.performLogout() }
 
-        binding.menuRiwayatBooking.setOnClickListener {
-            parentFragmentManager.beginTransaction()
-                .replace(R.id.fragment_container, CustomerBookingHistoryFragment())
-                .addToBackStack(null)
-                .commit()
-        }
+        observeViewModel()
+        if (currentUserId.isNotEmpty()) viewModel.fetchProfile(currentUserId)
+    }
 
-        binding.btnLogout.setOnClickListener {
-            MaterialAlertDialogBuilder(requireContext())
-                .setTitle("Konfirmasi Logout")
-                .setMessage("Yakin ingin keluar dari akun ini?")
-                .setNegativeButton("Batal", null)
-                .setPositiveButton("Logout") { _, _ ->
-                    requireContext()
-                        .getSharedPreferences("user_pref", Context.MODE_PRIVATE)
-                        .edit {
-                            clear()
-                        }
+    private fun renderMenuFromXml(@MenuRes menuRes: Int) {
+        val ctx = requireContext()
+        val container = binding.menuListContainer
+        container.removeAllViews()
+
+        // Memanfaatkan MenuInflater + PopupMenu (tanpa ditampilkan) untuk membaca res/menu/*.xml
+        val popup = PopupMenu(ctx, container)
+        requireActivity().menuInflater.inflate(menuRes, popup.menu)
+        val chevron = ContextCompat.getDrawable(ctx, R.drawable.ic_chevron_right)
+
+        val items = (0 until popup.menu.size())
+            .map { popup.menu.getItem(it) }
+            .filter { it.isVisible }
+
+        items.forEachIndexed { index, item ->
+            val row = layoutInflater.inflate(R.layout.item_profile_menu_row, container, false)
+            row.findViewById<TextView>(R.id.tvMenuTitle).apply {
+                text = item.title
+                setCompoundDrawablesRelativeWithIntrinsicBounds(item.icon, null, chevron, null)
+                setOnClickListener {
+                    if (item.itemId == R.id.profile_edit_account) {
+                        showEditProfileBottomSheet()
+                    } else {
+                        (activity as? BaseDrawerActivity)?.onProfileMenuItemSelected(item.itemId)
+                    }
                 }
-                .show()
-        }
-
-        binding.menuPengaturan.setOnClickListener {
-            Toast.makeText(requireContext(), "Fitur Pengaturan segera hadir", Toast.LENGTH_SHORT).show()
-        }
-
-        binding.menuPoinRoyalti.setOnClickListener {
-            Toast.makeText(requireContext(), "Fitur Poin Royalti segera hadir", Toast.LENGTH_SHORT).show()
-        }
-
-        binding.menuSyaratKetentuan.setOnClickListener {
-            Toast.makeText(requireContext(), "Syarat & Ketentuan Izireps", Toast.LENGTH_SHORT).show()
-        }
-
-        binding.menuBantuan.setOnClickListener {
-            Toast.makeText(requireContext(), "Hubungi admin rental untuk bantuan", Toast.LENGTH_SHORT).show()
+            }
+            row.findViewById<View>(R.id.dividerMenu).isVisible = index < items.lastIndex
+            container.addView(row)
         }
     }
 
-    // Menampilkan BottomSheet untuk mengubah informasi profil pengguna.
     private fun showEditProfileBottomSheet() {
         val user = currentUser
-
         if (user == null && currentUserId.isEmpty()) {
-            Toast.makeText(requireContext(), "Sesi login tidak ditemukan", Toast.LENGTH_SHORT).show()
+            showToast("Sesi login tidak ditemukan")
             return
         }
 
         selectedImageUri = null
-
         val dialog = BottomSheetDialog(requireContext())
         val sheetBinding = BottomSheetEditProfileBinding.inflate(layoutInflater)
-
         dialog.setContentView(sheetBinding.root)
-
         editDialog = dialog
         editSheetBinding = sheetBinding
 
         sheetBinding.etEditName.setText(user?.name ?: binding.tvName.text.toString())
         sheetBinding.etEditPhone.setText(user?.phone ?: "")
-
         if (!user?.avatar.isNullOrBlank()) {
             sheetBinding.ivEditAvatar.load(user?.avatar) {
                 crossfade(true)
@@ -159,96 +154,62 @@ class CustomerProfileFragment : Fragment() {
                 PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
             )
         }
-
         sheetBinding.cvEditAvatar.setOnClickListener { pickAction() }
         sheetBinding.tvPickPhoto.setOnClickListener { pickAction() }
 
         sheetBinding.btnSimpanProfil.setOnClickListener {
             val newName = sheetBinding.etEditName.text.toString().trim()
             val newPhone = sheetBinding.etEditPhone.text.toString().trim()
-
             if (newName.isEmpty()) {
                 sheetBinding.etEditName.error = "Nama lengkap wajib diisi"
                 return@setOnClickListener
             }
 
             val avatarBytes = selectedImageUri?.let {
-                ImageCompressor.compressUri(
-                    context = requireContext(),
-                    uri = it,
-                    maxDimension = 512,
-                    quality = 75
-                )
+                ImageCompressor.compressUri(requireContext(), it, maxDimension = 512, quality = 75)
             }
-
-            viewModel.updateProfile(
-                userId = currentUserId,
-                name = newName,
-                phone = newPhone,
-                newAvatarBytes = avatarBytes,
-                oldAvatarUrl = user?.avatar
-            )
+            viewModel.updateProfile(currentUserId, newName, newPhone, avatarBytes, user?.avatar)
         }
 
         dialog.setOnDismissListener {
+            selectedImageUri = null
             editDialog = null
             editSheetBinding = null
         }
-
         dialog.show()
     }
 
-    // Mengamati perubahan data profil dan proses pembaruan profil.
     private fun observeViewModel() {
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
-
                 launch {
                     viewModel.profileState.collect { state ->
                         when (state) {
-                            is ProfileState.Loading -> {}
                             is ProfileState.Success -> {
-                                val user = state.user
-                                currentUser = user
-
-                                binding.tvName.text = user.name
-                                binding.tvEmail.text = user.email
-
-                                if (!user.avatar.isNullOrBlank()) {
-                                    binding.ivAvatar.load(user.avatar) {
-                                        crossfade(true)
-                                        placeholder(android.R.drawable.ic_menu_myplaces)
-                                        error(android.R.drawable.ic_menu_myplaces)
-                                    }
-                                }
+                                currentUser = state.user
+                                bindUserToHeader(state.user)
                             }
-                            is ProfileState.Error -> {
-                                Toast.makeText(requireContext(), state.message, Toast.LENGTH_SHORT).show()
-                            }
+                            is ProfileState.Error -> showToast(state.message)
+                            is ProfileState.Loading -> Unit
                         }
                     }
                 }
-
                 launch {
                     viewModel.updateState.collect { state ->
                         when (state) {
                             is ProfileUpdateState.Loading -> {
-                                editSheetBinding?.progressEdit?.visibility = View.VISIBLE
+                                editSheetBinding?.progressEdit?.isVisible = true
                                 editSheetBinding?.btnSimpanProfil?.isEnabled = false
                             }
-
                             is ProfileUpdateState.Success -> {
-                                editSheetBinding?.progressEdit?.visibility = View.GONE
+                                editSheetBinding?.progressEdit?.isVisible = false
                                 editSheetBinding?.btnSimpanProfil?.isEnabled = true
-
                                 currentUser = state.user
                                 selectedImageUri = null
+                                bindUserToHeader(state.user)
 
-                                requireContext()
-                                    .getSharedPreferences("user_pref", Context.MODE_PRIVATE)
-                                    .edit {
-                                        putString("user_name", state.user.name)
-                                    }
+                                requireContext().getSharedPreferences("user_pref", Context.MODE_PRIVATE)
+                                    .edit { putString("user_name", state.user.name) }
 
                                 activity?.findViewById<NavigationView>(R.id.navigationView)
                                     ?.getHeaderView(0)
@@ -256,20 +217,16 @@ class CustomerProfileFragment : Fragment() {
                                     ?.text = state.user.name
 
                                 editDialog?.dismiss()
-
-                                Toast.makeText(requireContext(), state.message, Toast.LENGTH_SHORT).show()
+                                showToast(state.message)
                                 viewModel.resetUpdateState()
                             }
-
                             is ProfileUpdateState.Error -> {
-                                editSheetBinding?.progressEdit?.visibility = View.GONE
+                                editSheetBinding?.progressEdit?.isVisible = false
                                 editSheetBinding?.btnSimpanProfil?.isEnabled = true
-
-                                Toast.makeText(requireContext(), state.message, Toast.LENGTH_LONG).show()
+                                showToast(state.message, long = true)
                                 viewModel.resetUpdateState()
                             }
-
-                            is ProfileUpdateState.Idle -> {}
+                            is ProfileUpdateState.Idle -> Unit
                         }
                     }
                 }
@@ -277,7 +234,25 @@ class CustomerProfileFragment : Fragment() {
         }
     }
 
-    // Membersihkan binding dan BottomSheet ketika tampilan dihancurkan.
+    private fun bindUserToHeader(user: UserModel) {
+        binding.tvName.text = user.name
+        binding.tvEmail.text = user.email
+        if (!user.avatar.isNullOrBlank()) {
+            binding.ivAvatar.load(user.avatar) {
+                crossfade(true)
+                placeholder(android.R.drawable.ic_menu_myplaces)
+                error(android.R.drawable.ic_menu_myplaces)
+            }
+        }
+    }
+
+    private fun showToast(message: String, long: Boolean = false) {
+        Toast.makeText(
+            requireContext(), message,
+            if (long) Toast.LENGTH_LONG else Toast.LENGTH_SHORT
+        ).show()
+    }
+
     override fun onDestroyView() {
         super.onDestroyView()
         editDialog?.dismiss()

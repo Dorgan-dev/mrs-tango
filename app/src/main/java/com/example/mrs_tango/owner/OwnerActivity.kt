@@ -11,6 +11,7 @@ import androidx.fragment.app.Fragment
 import androidx.viewpager2.widget.ViewPager2
 import com.example.mrs_tango.R
 import com.example.mrs_tango.core.base.BaseDrawerActivity
+import com.example.mrs_tango.core.ui.profile.ProfileFragment
 import com.example.mrs_tango.customer.booking.history.CustomerBookingHistoryFragment
 import com.example.mrs_tango.databinding.ActivityOwnerBinding
 import com.example.mrs_tango.owner.device.log.OwnerDeviceLogFragment
@@ -30,7 +31,7 @@ class OwnerActivity : BaseDrawerActivity() {
     )
 
     private val pageTitles = arrayOf(
-        "Dashboard Owner",
+        "Dasbor Owner",
         "Laporan Pendapatan",
         "Kelola Perangkat",
         "Kelola Kasir",
@@ -47,6 +48,11 @@ class OwnerActivity : BaseDrawerActivity() {
                 updateToolbar(it)
             }
         }
+    }
+
+    fun selectBottomNavFromProfile(menuItemId: Int) {
+        supportFragmentManager.popBackStack()
+        selectBottomNav(menuItemId)
     }
 
     private fun bottomNavViewMenuSize(): Int {
@@ -137,12 +143,11 @@ class OwnerActivity : BaseDrawerActivity() {
 
     override fun onDrawerItemSelected(itemId: Int) {
         when (itemId) {
-            R.id.drawer_owner_dashboard, R.id.nav_home, R.id.nav_profile -> selectBottomNav(R.id.dashboard)
-            R.id.drawer_owner_users -> selectBottomNav(R.id.cashier)
-            R.id.drawer_owner_logs, R.id.nav_log_device -> replaceFragment(OwnerDeviceLogFragment(), "Log Perangkat")
-            R.id.nav_booking_history -> replaceFragment(CustomerBookingHistoryFragment(), "Riwayat Booking")
-            R.id.nav_fnb_catalog -> replaceFragment(OwnerFnbFragment(), "Kelola FnB")
-            R.id.nav_settings, R.id.drawer_owner_settings -> replaceFragment(OwnerSettingsFragment(), "Pengaturan Toko")
+            R.id.drawer_owner_profile   -> replaceFragment(ProfileFragment(), "Profil Saya")
+            R.id.drawer_owner_dashboard -> selectBottomNav(R.id.dashboard)
+            R.id.drawer_owner_cashier   -> selectBottomNav(R.id.cashier)
+            R.id.drawer_owner_logs      -> replaceFragment(OwnerDeviceLogFragment(), "Log Perangkat")
+            R.id.drawer_owner_settings  -> replaceFragment(OwnerSettingsFragment(), "Pengaturan Toko")
         }
     }
 
@@ -152,6 +157,15 @@ class OwnerActivity : BaseDrawerActivity() {
         val pageIndex = navToPageIndex[menuItemId] ?: 0
         pageTitles.getOrNull(pageIndex)?.let {
             setToolbarDrawerMode(it)
+        }
+    }
+
+    override fun onProfileMenuItemSelected(itemId: Int) {
+        when (itemId) {
+            R.id.owner_profile_settings -> replaceFragment(OwnerSettingsFragment(), "Pengaturan Toko")
+            R.id.owner_profile_report -> selectBottomNav(R.id.report)
+            R.id.owner_profile_device_log -> replaceFragment(OwnerDeviceLogFragment(), "Log Perangkat")
+            else -> super.onProfileMenuItemSelected(itemId)
         }
     }
 

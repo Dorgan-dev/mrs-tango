@@ -6,9 +6,11 @@ import androidx.activity.enableEdgeToEdge
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.isVisible
+import androidx.fragment.app.Fragment
 import androidx.viewpager2.widget.ViewPager2
 import com.example.mrs_tango.R
 import com.example.mrs_tango.core.base.BaseDrawerActivity
+import com.example.mrs_tango.core.ui.profile.ProfileFragment
 import com.example.mrs_tango.databinding.ActivityCashierBinding
 
 class CashierActivity : BaseDrawerActivity() {
@@ -23,7 +25,7 @@ class CashierActivity : BaseDrawerActivity() {
     )
 
     private val pageTitles = arrayOf(
-        "Dashboard Kasir",
+        "Dasbor Kasir",
         "Verifikasi Booking",
         "Daftar Perangkat",
         "Sesi Bermain",
@@ -114,6 +116,9 @@ class CashierActivity : BaseDrawerActivity() {
             }
             true
         }
+        bottomNavView.setOnItemReselectedListener {
+            toggleContent(useViewPager = true)
+        }
     }
 
     private fun toggleContent(useViewPager: Boolean) = with(binding) {
@@ -130,13 +135,30 @@ class CashierActivity : BaseDrawerActivity() {
         }
     }
 
+    private fun replaceFragment(fragment: Fragment, title: String) {
+        toggleContent(useViewPager = false)
+        supportFragmentManager.beginTransaction()
+            .replace(binding.fragmentContainer.id, fragment)
+            .commit()
+        setToolbarDrawerMode(title)
+    }
+
     override fun onDrawerItemSelected(itemId: Int) {
         when (itemId) {
-            R.id.drawer_cashier_dashboard,
-            R.id.nav_home -> navigateToTab(R.id.cashier_dashboard)
-            R.id.drawer_cashier_booking -> navigateToTab(R.id.cashier_bookings)
-            R.id.drawer_cashier_session -> navigateToTab(R.id.cashier_sessions)
+            R.id.drawer_cashier_profile     -> replaceFragment(ProfileFragment(), "Profil Saya")
+            R.id.drawer_cashier_dashboard   -> navigateToTab(R.id.cashier_dashboard)
+            R.id.drawer_cashier_booking     -> navigateToTab(R.id.cashier_bookings)
+            R.id.drawer_cashier_session     -> navigateToTab(R.id.cashier_sessions)
             R.id.drawer_cashier_transaction -> navigateToTab(R.id.cashier_transactions)
+        }
+    }
+
+    override fun onProfileMenuItemSelected(itemId: Int) {
+        when (itemId) {
+            R.id.cashier_profile_booking -> navigateToTab(R.id.cashier_bookings)
+            R.id.cashier_profile_session -> navigateToTab(R.id.cashier_sessions)
+            R.id.cashier_profile_transaction -> navigateToTab(R.id.cashier_transactions)
+            else -> super.onProfileMenuItemSelected(itemId)
         }
     }
 

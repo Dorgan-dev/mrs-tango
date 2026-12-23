@@ -20,7 +20,6 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.navigation.NavigationView
 
 abstract class BaseDrawerActivity : AppCompatActivity() {
-
     protected lateinit var drawerLayout: DrawerLayout
     protected lateinit var navigationView: NavigationView
     private var drawerToggle: ActionBarDrawerToggle? = null
@@ -64,13 +63,13 @@ abstract class BaseDrawerActivity : AppCompatActivity() {
 
         navigationView.menu.clear()
         when (role) {
-            "owner" -> navigationView.inflateMenu(R.menu.owner_menu_drawer)
-            "customer" -> navigationView.inflateMenu(R.menu.customer_menu_drawer)
-            else -> navigationView.inflateMenu(R.menu.customer_menu_drawer)
+            "owner"     -> navigationView.inflateMenu(R.menu.owner_menu_drawer)
+            "cashier"   -> navigationView.inflateMenu(R.menu.cashier_menu_drawer)
+            else        -> navigationView.inflateMenu(R.menu.customer_menu_drawer)
         }
 
         navigationView.setNavigationItemSelectedListener { menuItem ->
-            if (menuItem.itemId == R.id.nav_logout) {
+            if (menuItem.itemId == R.id.drawer_logout) {
                 performLogout()
             } else {
                 onDrawerItemSelected(menuItem.itemId)
@@ -168,7 +167,7 @@ abstract class BaseDrawerActivity : AppCompatActivity() {
         }
     }
 
-    private fun performLogout() {
+    fun performLogout() {
         val sharedPref = this.getSharedPreferences("user_pref", MODE_PRIVATE)
 
         MaterialAlertDialogBuilder(this)
@@ -188,6 +187,17 @@ abstract class BaseDrawerActivity : AppCompatActivity() {
                 dialog.dismiss()
             }
             .show()
+    }
+
+    open fun onProfileMenuItemSelected(itemId: Int) {
+        when (itemId) {
+            R.id.profile_terms -> android.widget.Toast.makeText(
+                this, "Syarat & Ketentuan Izireps", android.widget.Toast.LENGTH_SHORT
+            ).show()
+            R.id.profile_help -> android.widget.Toast.makeText(
+                this, "Hubungi admin rental untuk bantuan", android.widget.Toast.LENGTH_SHORT
+            ).show()
+        }
     }
 
     protected abstract fun onDrawerItemSelected(itemId: Int)

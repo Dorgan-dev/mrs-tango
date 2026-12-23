@@ -5,12 +5,12 @@
         android:icon="@drawable/ic_dashboard"
         android:title="Dasbor" />
     <item
-        android:id="@+id/cashier_bookings"
-        android:icon="@drawable/ic_booking"
-        android:title="Booking" />
-    <item
         android:id="@+id/cashier_devices"
         android:icon="@drawable/ic_device"
+        android:title="Perangkat" />
+    <item
+        android:id="@+id/cashier_bookings"
+        android:icon="@drawable/ic_booking"
         android:title="Booking" />
     <item
         android:id="@+id/cashier_sessions"
