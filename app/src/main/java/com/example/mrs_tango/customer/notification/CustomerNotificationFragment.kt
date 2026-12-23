@@ -5,7 +5,7 @@ import androidx.fragment.app.Fragment
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import androidx.appcompat.app.AppCompatActivity
+import com.example.mrs_tango.core.base.BaseDrawerActivity
 import com.example.mrs_tango.databinding.FragmentCustomerNotificationBinding
 
 class CustomerNotificationFragment : Fragment() {
@@ -16,15 +16,17 @@ class CustomerNotificationFragment : Fragment() {
         inflater: LayoutInflater, container: ViewGroup?,
         savedInstanceState: Bundle?
     ): View? {
-        // Inflate the layout for this fragment
         _binding = FragmentCustomerNotificationBinding.inflate(inflater, container, false)
         return binding.root
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
-        (requireActivity() as AppCompatActivity).setSupportActionBar(binding.toolbar)
-        (requireActivity() as AppCompatActivity).supportActionBar?.apply {
-            title = "Notification"
-        }
+        super.onViewCreated(view, savedInstanceState)
+        (activity as? BaseDrawerActivity)?.setToolbarBackMode("Notifikasi")
+    }
+
+    override fun onDestroyView() {
+        super.onDestroyView()
+        _binding = null
     }
 }

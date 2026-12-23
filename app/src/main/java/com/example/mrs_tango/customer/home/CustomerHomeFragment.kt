@@ -42,7 +42,6 @@ class CustomerHomeFragment : Fragment() {
 
         val baseActivity = activity as? BaseDrawerActivity
         baseActivity?.unlockDrawer()
-        binding.iconMenu.setOnClickListener { baseActivity?.openDrawer() }
     }
 
     override fun onResume() {

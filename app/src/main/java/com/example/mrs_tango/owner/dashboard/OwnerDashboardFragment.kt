@@ -39,10 +39,6 @@ class OwnerDashboardFragment : Fragment() {
         // Memastikan drawer terbuka saat DashboardFragment ditampilkan
         val baseActivity = requireActivity() as? BaseDrawerActivity
         baseActivity?.unlockDrawer()
-
-        binding.iconMenu.setOnClickListener {
-            baseActivity?.openDrawer()
-        }
     }
 
     // Mengamati perubahan state dashboard untuk menampilkan pendapatan, status perangkat, transaksi terbaru, atau pesan error.

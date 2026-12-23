@@ -72,7 +72,6 @@ class CustomerScheduleFragment : Fragment() {
 
         val baseActivity = activity as? BaseDrawerActivity
         baseActivity?.unlockDrawer()
-        binding.iconMenu.setOnClickListener { baseActivity?.openDrawer() }
 
         setupRecyclerViews()
         setupControls()

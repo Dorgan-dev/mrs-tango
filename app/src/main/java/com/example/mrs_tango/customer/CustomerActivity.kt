@@ -1,27 +1,30 @@
 package com.example.mrs_tango.customer
 
 import android.os.Bundle
-import android.view.View
 import android.view.ViewGroup
+import android.widget.Toast
 import androidx.activity.enableEdgeToEdge
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
+import androidx.fragment.app.FragmentManager
 import com.example.mrs_tango.R
 import com.example.mrs_tango.core.base.BaseDrawerActivity
-import com.example.mrs_tango.customer.profile.CustomerProfileFragment
-import com.example.mrs_tango.customer.home.CustomerHomeFragment
-import com.example.mrs_tango.customer.schedule.CustomerScheduleFragment
-import com.example.mrs_tango.databinding.ActivityCustomerBinding
-import androidx.core.graphics.Insets
 import com.example.mrs_tango.customer.fnb.CustomerFnbCatalogFragment
+import com.example.mrs_tango.customer.home.CustomerHomeFragment
+import com.example.mrs_tango.customer.notification.CustomerNotificationFragment
+import com.example.mrs_tango.customer.profile.CustomerProfileFragment
+import com.example.mrs_tango.customer.schedule.CustomerScheduleFragment
 import com.example.mrs_tango.customer.transaction.CustomerTransactionHistoryFragment
+import com.example.mrs_tango.databinding.ActivityCustomerBinding
 
 class CustomerActivity : BaseDrawerActivity() {
 
     private lateinit var binding: ActivityCustomerBinding
 
-    // Menginisialisasi layout edge-to-edge, inset sistem, drawer, dan navigasi utama saat Activity dibuat.
+    private var currentMainTitle = "Beranda"
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
@@ -29,61 +32,105 @@ class CustomerActivity : BaseDrawerActivity() {
         binding = ActivityCustomerBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
-        ViewCompat.setOnApplyWindowInsetsListener(binding.drawerLayout) { v, insets ->
-            val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
-            val params = v.layoutParams as ViewGroup.MarginLayoutParams
-            params.topMargin = systemBars.top
-            params.leftMargin = systemBars.left
-            params.rightMargin = systemBars.right
-            v.layoutParams = params
+        initDrawer(binding.drawerLayout, binding.navigationView, binding.toolbar)
+        setupWindowInsets()
+        unlockDrawer()
 
-            WindowInsetsCompat.Builder(insets)
-                .setInsets(
-                    WindowInsetsCompat.Type.systemBars(),
-                    Insets.of(0, 0, 0, systemBars.bottom)
-                )
-                .build()
+        binding.iconMenu.setOnClickListener {
+            openDrawer()
         }
 
-        initDrawer(binding.drawerLayout, binding.navigationView)
+        binding.iconChat.setOnClickListener {
+            Toast.makeText(this, "Fitur Chat belum tersedia", Toast.LENGTH_SHORT).show()
+        }
 
-        findViewById<View>(R.id.main)?.let { mainView ->
-            ViewCompat.setOnApplyWindowInsetsListener(mainView) { v, insets ->
-                val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
-                v.setPadding(systemBars.left, systemBars.top, systemBars.right, 0)
-                insets
+        binding.iconNotif.setOnClickListener {
+            replaceFragment(CustomerNotificationFragment(), "Notifikasi")
+        }
+
+        supportFragmentManager.addOnBackStackChangedListener {
+            val count = supportFragmentManager.backStackEntryCount
+            if (count > 0) {
+                setToolbarBackMode("Form Booking")
+                binding.iconChat.isVisible = false
+                binding.iconNotif.isVisible = false
+                binding.bottomNavView.isVisible = false
+            } else {
+                setToolbarDrawerMode(currentMainTitle)
+                binding.iconChat.isVisible = true
+                binding.iconNotif.isVisible = true
+                binding.bottomNavView.isVisible = true
             }
         }
 
         binding.bottomNavView.setOnItemSelectedListener { item ->
             when (item.itemId) {
                 R.id.home -> {
-                    replaceFragment(CustomerHomeFragment())
+                    currentMainTitle = "Beranda"
+                    replaceFragment(CustomerHomeFragment(), currentMainTitle)
                     true
                 }
                 R.id.schedule -> {
-                    replaceFragment(CustomerScheduleFragment())
+                    currentMainTitle = "Jadwal"
+                    replaceFragment(CustomerScheduleFragment(), currentMainTitle)
                     true
                 }
                 R.id.profile -> {
-                    replaceFragment(CustomerProfileFragment())
+                    currentMainTitle = "Profil"
+                    replaceFragment(CustomerProfileFragment(), currentMainTitle)
                     true
                 }
                 else -> false
             }
         }
+
         if (savedInstanceState == null) {
-            replaceFragment(CustomerHomeFragment())
+            currentMainTitle = "Beranda"
+            replaceFragment(CustomerHomeFragment(), currentMainTitle)
         }
     }
 
-    private fun replaceFragment(fragment: Fragment) {
+    private fun setupWindowInsets() {
+        with(binding) {
+            val initialPaddingLeft = main.paddingLeft
+            val initialPaddingTop = main.paddingTop
+            val initialPaddingRight = main.paddingRight
+            val drawerParams = navigationView.layoutParams as ViewGroup.MarginLayoutParams
+            val initialDrawerTop = drawerParams.topMargin
+            val initialDrawerBottom = drawerParams.bottomMargin
+            val bottomParams = bottomNavView.layoutParams as ViewGroup.MarginLayoutParams
+            val initialBottomMargin = bottomParams.bottomMargin
+
+            ViewCompat.setOnApplyWindowInsetsListener(drawerLayout) { _, insets ->
+                val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+                main.setPadding(
+                    initialPaddingLeft + bars.left,
+                    initialPaddingTop + bars.top,
+                    initialPaddingRight + bars.right,
+                    0
+                )
+                drawerParams.topMargin = initialDrawerTop + bars.top
+                drawerParams.bottomMargin = initialDrawerBottom + bars.bottom
+                navigationView.layoutParams = drawerParams
+                bottomParams.bottomMargin = initialBottomMargin + bars.bottom
+                bottomNavView.layoutParams = bottomParams
+                WindowInsetsCompat.CONSUMED
+            }
+            ViewCompat.requestApplyInsets(drawerLayout)
+        }
+    }
+
+    fun replaceFragment(fragment: Fragment, title: String? = null) {
+        supportFragmentManager.popBackStack(null, FragmentManager.POP_BACK_STACK_INCLUSIVE)
         supportFragmentManager.beginTransaction()
             .replace(binding.fragmentContainer.id, fragment)
             .commit()
+        title?.let {
+            currentMainTitle = it
+            setToolbarDrawerMode(it)
+        }
     }
 
-    // Mengarahkan tampilan ke fragment atau tab navigasi sesuai item menu drawer yang dipilih.
     override fun onDrawerItemSelected(itemId: Int) {
         when (itemId) {
             R.id.nav_home -> {
@@ -93,10 +140,10 @@ class CustomerActivity : BaseDrawerActivity() {
                 binding.bottomNavView.selectedItemId = R.id.schedule
             }
             R.id.nav_fnb_catalog -> {
-                replaceFragment(CustomerFnbCatalogFragment())
+                replaceFragment(CustomerFnbCatalogFragment(), "Katalog FnB")
             }
             R.id.nav_transactions -> {
-                replaceFragment(CustomerTransactionHistoryFragment())
+                replaceFragment(CustomerTransactionHistoryFragment(), "Riwayat Transaksi")
             }
             R.id.nav_profile -> {
                 binding.bottomNavView.selectedItemId = R.id.profile

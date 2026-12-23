@@ -81,11 +81,6 @@ class CustomerProfileFragment : Fragment() {
 
     // Mengatur aksi tombol dan navigasi pada halaman profil.
     private fun setupListeners() {
-        binding.iconMenu.setOnClickListener {
-            activity?.findViewById<DrawerLayout>(R.id.drawerLayout)
-                ?.openDrawer(GravityCompat.START)
-        }
-
         binding.btnEditProfile.setOnClickListener { showEditProfileBottomSheet() }
         binding.cvAvatar.setOnClickListener { showEditProfileBottomSheet() }
         binding.menuAkun.setOnClickListener { showEditProfileBottomSheet() }

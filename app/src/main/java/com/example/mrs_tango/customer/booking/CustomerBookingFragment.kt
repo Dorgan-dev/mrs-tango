@@ -18,6 +18,7 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import coil.load
 import com.example.mrs_tango.R
+import com.example.mrs_tango.core.base.BaseDrawerActivity
 import com.example.mrs_tango.core.data.model.BookingModel
 import com.example.mrs_tango.core.data.model.DeviceDetailsModel
 import com.example.mrs_tango.core.data.model.StoreSettingsForm
@@ -84,6 +85,7 @@ class CustomerBookingFragment : Fragment() {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
+        (activity as? BaseDrawerActivity)?.setToolbarBackMode("Form Booking")
 
         deviceId = arguments?.getString("EXTRA_DEVICE_ID") ?: ""
         if (deviceId.isEmpty()) {

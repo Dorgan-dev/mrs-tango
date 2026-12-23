@@ -8,61 +8,6 @@
     android:background="@color/white"
     tools:context=".owner.device.OwnerDeviceFragment">
 
-    <!-- Toolbar -->
-    <androidx.appcompat.widget.Toolbar
-        android:id="@+id/toolbar"
-        android:layout_width="0dp"
-        android:layout_height="?attr/actionBarSize"
-        android:background="#008000"
-        app:contentInsetStart="0dp"
-        app:layout_constraintTop_toTopOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintEnd_toEndOf="parent">
-
-        <androidx.constraintlayout.widget.ConstraintLayout
-            android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:paddingHorizontal="16dp">
-
-            <ImageView
-                android:id="@+id/iconMenu"
-                android:layout_width="28dp"
-                android:layout_height="28dp"
-                android:src="@drawable/ic_menu"
-                android:contentDescription="Menu"
-                app:tint="@android:color/white"
-                app:layout_constraintStart_toStartOf="parent"
-                app:layout_constraintTop_toTopOf="parent"
-                app:layout_constraintBottom_toBottomOf="parent"/>
-
-            <TextView
-                android:id="@+id/toolbarTitle"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="12dp"
-                android:text="Perangkat"
-                android:textColor="@android:color/white"
-                android:textSize="20sp"
-                android:fontFamily="sans-serif-medium"
-                android:textStyle="bold"
-                app:layout_constraintStart_toEndOf="@id/iconMenu"
-                app:layout_constraintEnd_toStartOf="@id/iconNotif"
-                app:layout_constraintTop_toTopOf="parent"
-                app:layout_constraintBottom_toBottomOf="parent"/>
-
-            <ImageView
-                android:id="@+id/iconNotif"
-                android:layout_width="28dp"
-                android:layout_height="28dp"
-                android:src="@drawable/ic_notification"
-                android:contentDescription="Notifikasi"
-                app:tint="@android:color/white"
-                app:layout_constraintEnd_toEndOf="parent"
-                app:layout_constraintTop_toTopOf="parent"
-                app:layout_constraintBottom_toBottomOf="parent"/>
-        </androidx.constraintlayout.widget.ConstraintLayout>
-    </androidx.appcompat.widget.Toolbar>
-
     <!-- Main Content -->
     <LinearLayout
         android:id="@+id/contentLayout"
@@ -72,7 +17,7 @@
         android:paddingHorizontal="18dp"
         android:paddingTop="20dp"
         android:paddingBottom="12dp"
-        app:layout_constraintTop_toBottomOf="@id/toolbar"
+        app:layout_constraintTop_toTopOf="parent"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintEnd_toEndOf="parent">

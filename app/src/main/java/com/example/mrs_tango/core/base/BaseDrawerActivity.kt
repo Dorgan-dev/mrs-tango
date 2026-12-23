@@ -1,9 +1,12 @@
-package com.example.mrs_tango.core.base // Sesuaikan package kamu
+package com.example.mrs_tango.core.base
 
 import android.content.Context
 import android.content.Intent
+import android.content.res.ColorStateList
 import android.graphics.Color
 import android.os.Bundle
+import android.view.View
+import android.widget.ImageView
 import android.widget.TextView
 import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.app.ActionBarDrawerToggle
@@ -21,7 +24,7 @@ abstract class BaseDrawerActivity : AppCompatActivity() {
     protected lateinit var drawerLayout: DrawerLayout
     protected lateinit var navigationView: NavigationView
     private var drawerToggle: ActionBarDrawerToggle? = null
-    private var baseToolbar: Toolbar? = null
+    protected var baseToolbar: Toolbar? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -44,7 +47,14 @@ abstract class BaseDrawerActivity : AppCompatActivity() {
         this.navigationView = navView
         this.baseToolbar = toolbar
 
-        val prefs = getSharedPreferences("user_pref", Context.MODE_PRIVATE)
+        toolbar?.let { tb ->
+            tb.findViewById<View>(R.id.iconMenu)?.setOnClickListener {
+                openDrawer()
+            }
+            unlockDrawer()
+        }
+
+        val prefs = getSharedPreferences("user_pref", MODE_PRIVATE)
         val role = (prefs.getString("user_role", null) ?: prefs.getString("role", "customer"))?.lowercase() ?: "customer"
         val userName = prefs.getString("user_name", null) ?: prefs.getString("name", "Pengguna") ?: "Pengguna"
 
@@ -70,9 +80,6 @@ abstract class BaseDrawerActivity : AppCompatActivity() {
         }
     }
 
-    /**
-     * Dipakai oleh Fragment UTAMA (munculkan tombol burger & buka kunci swipe sidebar)
-     */
     fun setupToolbarWithDrawer(
         toolbar: Toolbar,
         title: String,
@@ -98,7 +105,7 @@ abstract class BaseDrawerActivity : AppCompatActivity() {
         drawerToggle!!.syncState()
     }
 
-    protected fun updateToolbar(title: String) {
+    fun updateToolbar(title: String) {
         baseToolbar?.findViewById<TextView>(R.id.toolbarTitle)?.text = title
     }
 
@@ -114,9 +121,34 @@ abstract class BaseDrawerActivity : AppCompatActivity() {
         }
     }
 
-    /**
-     * Dipakai oleh Fragment TURUNAN/FORM (munculkan tombol Back & kunci sidebar)
-     */
+    fun setToolbarDrawerMode(title: String? = null) {
+        title?.let { updateToolbar(it) }
+        baseToolbar?.let { tb ->
+            val iconMenu = tb.findViewById<ImageView>(R.id.iconMenu)
+            iconMenu?.setImageResource(R.drawable.ic_menu)
+            iconMenu?.imageTintList = ColorStateList.valueOf(Color.WHITE)
+            iconMenu?.setOnClickListener {
+                openDrawer()
+            }
+        }
+        unlockDrawer()
+    }
+
+    fun setToolbarBackMode(title: String) {
+        updateToolbar(title)
+        baseToolbar?.let { tb ->
+            val iconMenu = tb.findViewById<ImageView>(R.id.iconMenu)
+            iconMenu?.setImageResource(androidx.appcompat.R.drawable.abc_ic_ab_back_material)
+            iconMenu?.imageTintList = ColorStateList.valueOf(Color.WHITE)
+            iconMenu?.setOnClickListener {
+                onBackPressedDispatcher.onBackPressed()
+            }
+        }
+        if (::drawerLayout.isInitialized) {
+            drawerLayout.setDrawerLockMode(DrawerLayout.LOCK_MODE_LOCKED_CLOSED)
+        }
+    }
+
     fun setupToolbarWithBack(
         toolbar: Toolbar,
         title: String,
