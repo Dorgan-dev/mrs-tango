@@ -99,8 +99,12 @@ class CustomerBookingFragment : Fragment() {
     private fun initDefaultDateTime() {
         val calendar = Calendar.getInstance()
         val dateFormat = SimpleDateFormat("yyyy-MM-dd", Locale.US)
-        selectedDate = dateFormat.format(calendar.time)
-        selectedHour = calendar.get(Calendar.HOUR_OF_DAY)
+
+        val argDate = arguments?.getString("EXTRA_USAGE_DATE")
+        val argHour = arguments?.getInt("EXTRA_START_HOUR", -1) ?: -1
+
+        selectedDate = if (!argDate.isNullOrBlank()) argDate else dateFormat.format(calendar.time)
+        selectedHour = if (argHour in 0..23) argHour else calendar.get(Calendar.HOUR_OF_DAY)
         selectedMinute = 0
 
         binding.etUsageDate.setText(selectedDate)
@@ -425,13 +429,17 @@ class CustomerBookingFragment : Fragment() {
         fun newInstance(
             deviceId: String,
             deviceName: String? = null,
-            pricePerHour: Double? = null
+            pricePerHour: Double? = null,
+            usageDate: String? = null,
+            startHour: Int? = null
         ): CustomerBookingFragment {
             val fragment = CustomerBookingFragment()
             val args = Bundle().apply {
                 putString("EXTRA_DEVICE_ID", deviceId)
                 if (deviceName != null) putString("EXTRA_DEVICE_NAME", deviceName)
                 if (pricePerHour != null) putDouble("EXTRA_PRICE_PER_HOUR", pricePerHour)
+                if (!usageDate.isNullOrBlank()) putString("EXTRA_USAGE_DATE", usageDate)
+                if (startHour != null) putInt("EXTRA_START_HOUR", startHour)
             }
             fragment.arguments = args
             return fragment

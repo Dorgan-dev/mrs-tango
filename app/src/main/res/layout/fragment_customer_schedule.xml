@@ -5,77 +5,271 @@
     android:layout_height="match_parent"
     android:background="@color/white">
 
-    <!-- Toolbar -->
+    <!-- Toolbar (nanti akan disederhanakan di Fitur 2) -->
     <androidx.appcompat.widget.Toolbar
         android:id="@+id/toolbar"
         android:layout_width="0dp"
         android:layout_height="?attr/actionBarSize"
         android:background="#008000"
         app:contentInsetStart="0dp"
-        app:layout_constraintTop_toTopOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintEnd_toEndOf="parent">
+        app:layout_constraintTop_toTopOf="parent">
 
         <androidx.constraintlayout.widget.ConstraintLayout
             android:layout_width="match_parent"
             android:layout_height="match_parent"
             android:paddingHorizontal="16dp">
 
-            <!-- Menu Icon -->
             <ImageView
                 android:id="@+id/iconMenu"
                 android:layout_width="28dp"
                 android:layout_height="28dp"
-                android:src="@drawable/ic_menu"
                 android:contentDescription="Menu"
-                app:tint="@android:color/white"
+                android:src="@drawable/ic_menu"
+                app:layout_constraintBottom_toBottomOf="parent"
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintTop_toTopOf="parent"
-                app:layout_constraintBottom_toBottomOf="parent" />
+                app:tint="@android:color/white" />
 
-            <!-- Toolbar Title -->
             <TextView
                 android:id="@+id/toolbarTitle"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="12dp"
+                android:fontFamily="sans-serif-medium"
                 android:text="Jadwal"
                 android:textColor="@android:color/white"
                 android:textSize="20sp"
-                android:fontFamily="sans-serif-medium"
                 android:textStyle="bold"
-                app:layout_constraintStart_toEndOf="@id/iconMenu"
+                app:layout_constraintBottom_toBottomOf="parent"
                 app:layout_constraintEnd_toStartOf="@id/iconChat"
-                app:layout_constraintTop_toTopOf="parent"
-                app:layout_constraintBottom_toBottomOf="parent" />
+                app:layout_constraintStart_toEndOf="@id/iconMenu"
+                app:layout_constraintTop_toTopOf="parent" />
 
-            <!-- Chat Icon -->
             <ImageView
                 android:id="@+id/iconChat"
                 android:layout_width="28dp"
                 android:layout_height="28dp"
                 android:layout_marginEnd="18dp"
-                android:src="@drawable/ic_chat"
                 android:contentDescription="Chat"
-                app:tint="@android:color/white"
+                android:src="@drawable/ic_chat"
+                app:layout_constraintBottom_toBottomOf="parent"
                 app:layout_constraintEnd_toStartOf="@id/iconNotif"
                 app:layout_constraintTop_toTopOf="parent"
-                app:layout_constraintBottom_toBottomOf="parent" />
+                app:tint="@android:color/white" />
 
-            <!-- Notification Icon -->
             <ImageView
                 android:id="@+id/iconNotif"
                 android:layout_width="28dp"
                 android:layout_height="28dp"
-                android:src="@drawable/ic_notification"
                 android:contentDescription="Notifikasi"
-                app:tint="@android:color/white"
+                android:src="@drawable/ic_notification"
+                app:layout_constraintBottom_toBottomOf="parent"
                 app:layout_constraintEnd_toEndOf="parent"
                 app:layout_constraintTop_toTopOf="parent"
-                app:layout_constraintBottom_toBottomOf="parent" />
+                app:tint="@android:color/white" />
         </androidx.constraintlayout.widget.ConstraintLayout>
     </androidx.appcompat.widget.Toolbar>
 
+    <!-- Bar Search, Kalender, Filter & Legenda -->
+    <LinearLayout
+        android:id="@+id/layoutScheduleControls"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingHorizontal="12dp"
+        android:paddingTop="10dp"
+        android:paddingBottom="4dp"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/toolbar">
+
+        <!-- Bar Search + Kalender + Filter -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <!-- Search Nama, Tipe Konsol, Status -->
+            <com.google.android.material.textfield.TextInputLayout
+                style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox.Dense"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:hint="Cari unit, konsol, status..."
+                app:boxBackgroundColor="@android:color/white"
+                app:boxCornerRadiusBottomEnd="10dp"
+                app:boxCornerRadiusBottomStart="10dp"
+                app:boxCornerRadiusTopEnd="10dp"
+                app:boxCornerRadiusTopStart="10dp"
+                app:endIconMode="clear_text"
+                app:startIconDrawable="@android:drawable/ic_menu_search">
+
+                <com.google.android.material.textfield.TextInputEditText
+                    android:id="@+id/etSearchSchedule"
+                    android:layout_width="match_parent"
+                    android:layout_height="44dp"
+                    android:inputType="text"
+                    android:maxLines="1"
+                    android:paddingVertical="0dp"
+                    android:textSize="13sp" />
+            </com.google.android.material.textfield.TextInputLayout>
+
+            <!-- Tombol Pilih Kalender (Tidak Bisa Hari Sebelumnya) -->
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnPickDate"
+                style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                android:layout_width="44dp"
+                android:layout_height="44dp"
+                android:layout_marginStart="6dp"
+                android:contentDescription="Pilih tanggal"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
+                android:padding="0dp"
+                app:cornerRadius="10dp"
+                app:icon="@android:drawable/ic_menu_my_calendar"
+                app:iconGravity="textStart"
+                app:iconPadding="0dp"
+                app:iconTint="@color/dark_green"
+                app:strokeColor="@color/dark_green" />
+
+            <!-- Tombol Filter (Tipe Konsol, Status, Range Harga Aktif) -->
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnFilterSchedule"
+                style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                android:layout_width="44dp"
+                android:layout_height="44dp"
+                android:layout_marginStart="6dp"
+                android:contentDescription="Filter jadwal"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
+                android:padding="0dp"
+                app:cornerRadius="10dp"
+                app:icon="@android:drawable/ic_menu_sort_by_size"
+                app:iconGravity="textStart"
+                app:iconPadding="0dp"
+                app:iconTint="@color/dark_green"
+                app:strokeColor="@color/dark_green" />
+        </LinearLayout>
+
+        <!-- Info Tanggal Terpilih & Status Filter Aktif -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+
+            <TextView
+                android:id="@+id/tvActiveFilterBadge"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:background="#E8F5E9"
+                android:paddingHorizontal="8dp"
+                android:paddingVertical="2dp"
+                android:text="Filter aktif • Reset"
+                android:textColor="#1B5E20"
+                android:textSize="11sp"
+                android:textStyle="bold"
+                android:visibility="gone" />
+        </LinearLayout>
+
+        <!-- Info Tanggal Terpilih & Tombol Reset Filter -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/tvSelectedDate"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="Jadwal: Hari Ini"
+                android:textColor="@color/dark_green"
+                android:textSize="12.5sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/tvResetFilter"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:paddingHorizontal="6dp"
+                android:paddingVertical="2dp"
+                android:text="Reset Filter"
+                android:textColor="#C62828"
+                android:textSize="12sp"
+                android:textStyle="bold"
+                android:visibility="gone" />
+        </LinearLayout>
+
+        <!-- Legenda Warna Slot -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:gravity="center"
+            android:orientation="horizontal">
+
+            <View
+                android:layout_width="11dp"
+                android:layout_height="11dp"
+                android:background="#E8F5E9" />
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="4dp"
+                android:layout_marginEnd="10dp"
+                android:text="Kosong"
+                android:textColor="#1B5E20"
+                android:textSize="11sp" />
+
+            <View
+                android:layout_width="11dp"
+                android:layout_height="11dp"
+                android:background="#FFF3E0" />
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="4dp"
+                android:layout_marginEnd="10dp"
+                android:text="Pending/Booked"
+                android:textColor="#E65100"
+                android:textSize="11sp" />
+
+            <View
+                android:layout_width="11dp"
+                android:layout_height="11dp"
+                android:background="#E3F2FD" />
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="4dp"
+                android:layout_marginEnd="10dp"
+                android:text="Dipakai"
+                android:textColor="#1565C0"
+                android:textSize="11sp" />
+
+            <View
+                android:layout_width="11dp"
+                android:layout_height="11dp"
+                android:background="#FFEBEE" />
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="4dp"
+                android:text="Terisi/Perbaikan"
+                android:textColor="#C62828"
+                android:textSize="11sp" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <!-- Tabel Jadwal -->
     <com.google.android.material.card.MaterialCardView
         android:id="@+id/cardSchedule"
         android:layout_width="0dp"
@@ -87,7 +281,7 @@
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@id/toolbar"
+        app:layout_constraintTop_toBottomOf="@id/layoutScheduleControls"
         app:strokeColor="#B8B8B8"
         app:strokeWidth="1.5dp">
 
@@ -96,13 +290,12 @@
             android:layout_height="match_parent"
             android:orientation="horizontal">
 
-            <!-- SISI KIRI: STICKY COLUMN (WAKTU)           -->
+            <!-- SISI KIRI: STICKY COLUMN (WAKTU) -->
             <LinearLayout
                 android:layout_width="85dp"
                 android:layout_height="match_parent"
                 android:orientation="vertical">
 
-                <!-- Kotak Diagonal Pojok Kiri Atas -->
                 <FrameLayout
                     android:layout_width="match_parent"
                     android:layout_height="75dp"
@@ -128,7 +321,6 @@
                         android:textSize="11sp" />
                 </FrameLayout>
 
-                <!-- RecyclerView Khusus Kolom Waktu -->
                 <androidx.recyclerview.widget.RecyclerView
                     android:id="@+id/rvTimeColumn"
                     android:layout_width="match_parent"
@@ -138,7 +330,7 @@
                     android:scrollbars="none" />
             </LinearLayout>
 
-            <!-- SISI KANAN: SCROLLABLE HORIZONTAL (UNIT)   -->
+            <!-- SISI KANAN: SCROLLABLE HORIZONTAL (UNIT) -->
             <HorizontalScrollView
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
@@ -151,56 +343,14 @@
                     android:layout_height="match_parent"
                     android:orientation="vertical">
 
-                    <!-- Baris Header Nama Unit (Sticky Top) -->
+                    <!-- Header Nama Unit diisi dinamis dari DB -->
                     <LinearLayout
                         android:id="@+id/headerUnitsContainer"
                         android:layout_width="wrap_content"
                         android:layout_height="75dp"
                         android:background="@color/light_gray"
-                        android:orientation="horizontal">
+                        android:orientation="horizontal" />
 
-                        <TextView
-                            android:layout_width="95dp"
-                            android:layout_height="match_parent"
-                            android:background="@drawable/bg_table_cell"
-                            android:fontFamily="@font/commissioner_regular"
-                            android:gravity="center"
-                            android:text="PS 5\nUnit P01"
-                            android:textColor="#000000"
-                            android:textSize="12sp" />
-
-                        <TextView
-                            android:layout_width="95dp"
-                            android:layout_height="match_parent"
-                            android:background="@drawable/bg_table_cell"
-                            android:fontFamily="@font/commissioner_regular"
-                            android:gravity="center"
-                            android:text="PS 5\nUnit P02"
-                            android:textColor="#000000"
-                            android:textSize="12sp" />
-
-                        <TextView
-                            android:layout_width="95dp"
-                            android:layout_height="match_parent"
-                            android:background="@drawable/bg_table_cell"
-                            android:fontFamily="@font/commissioner_regular"
-                            android:gravity="center"
-                            android:text="PS 5\nUnit P03"
-                            android:textColor="#000000"
-                            android:textSize="12sp" />
-
-                        <TextView
-                            android:layout_width="95dp"
-                            android:layout_height="match_parent"
-                            android:background="@drawable/bg_table_cell"
-                            android:fontFamily="@font/commissioner_regular"
-                            android:gravity="center"
-                            android:text="PS 5\nUnit P04"
-                            android:textColor="#000000"
-                            android:textSize="12sp" />
-                    </LinearLayout>
-
-                    <!-- RecyclerView Khusus Status Unit -->
                     <androidx.recyclerview.widget.RecyclerView
                         android:id="@+id/rvStatusGrid"
                         android:layout_width="match_parent"
@@ -211,5 +361,30 @@
             </HorizontalScrollView>
         </LinearLayout>
     </com.google.android.material.card.MaterialCardView>
+
+    <ProgressBar
+        android:id="@+id/progressBar"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:visibility="gone"
+        app:layout_constraintBottom_toBottomOf="@id/cardSchedule"
+        app:layout_constraintEnd_toEndOf="@id/cardSchedule"
+        app:layout_constraintStart_toStartOf="@id/cardSchedule"
+        app:layout_constraintTop_toTopOf="@id/cardSchedule" />
+    <TextView
+        android:id="@+id/tvEmptySchedule"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:background="@android:color/white"
+        android:gravity="center"
+        android:padding="16dp"
+        android:text="Tidak ada perangkat yang sesuai dengan pencarian atau filter."
+        android:textColor="#616161"
+        android:textSize="13sp"
+        android:visibility="gone"
+        app:layout_constraintBottom_toBottomOf="@id/cardSchedule"
+        app:layout_constraintEnd_toEndOf="@id/cardSchedule"
+        app:layout_constraintStart_toStartOf="@id/cardSchedule"
+        app:layout_constraintTop_toTopOf="@id/cardSchedule" />
 
 </androidx.constraintlayout.widget.ConstraintLayout>

@@ -1,35 +1,48 @@
 package com.example.mrs_tango.customer.schedule
 
 import android.graphics.Color
-import android.view.LayoutInflater
+import android.util.TypedValue
+import android.view.Gravity
 import android.view.ViewGroup
-import androidx.core.content.ContextCompat
+import android.widget.TextView
+import androidx.core.content.res.ResourcesCompat
 import androidx.recyclerview.widget.RecyclerView
 import com.example.mrs_tango.R
-import com.example.mrs_tango.databinding.CustomerItemScheduleTimeBinding
 
-class CustomerTimeColumnAdapter(private val times: List<String>) :
-    RecyclerView.Adapter<CustomerTimeColumnAdapter.TimeViewHolder>() {
+class CustomerTimeColumnAdapter(
+    private var timeLabels: List<String> = emptyList()
+) : RecyclerView.Adapter<CustomerTimeColumnAdapter.ViewHolder>() {
 
-    inner class TimeViewHolder(val binding: CustomerItemScheduleTimeBinding) :
-        RecyclerView.ViewHolder(binding.root)
-
-    override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): TimeViewHolder {
-        val binding = CustomerItemScheduleTimeBinding.inflate(
-            LayoutInflater.from(parent.context), parent, false
-        )
-        return TimeViewHolder(binding)
+    fun submitList(newLabels: List<String>) {
+        timeLabels = newLabels
+        notifyDataSetChanged()
     }
 
-    override fun onBindViewHolder(holder: TimeViewHolder, position: Int) {
-        val context = holder.itemView.context
-        val bgColor = if (position % 2 == 0) Color.WHITE else ContextCompat.getColor(context, R.color.light_gray)
+    inner class ViewHolder(val tvTime: TextView) : RecyclerView.ViewHolder(tvTime)
 
-        holder.binding.tvTime.apply {
-            text = times[position]
-            setBackgroundColor(bgColor)
+    override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ViewHolder {
+        val ctx = parent.context
+        val rowHeightPx = TypedValue.applyDimension(
+            TypedValue.COMPLEX_UNIT_DIP, 52f, ctx.resources.displayMetrics
+        ).toInt()
+
+        val tv = TextView(ctx).apply {
+            layoutParams = RecyclerView.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                rowHeightPx
+            )
+            setBackgroundResource(R.drawable.bg_table_cell)
+            gravity = Gravity.CENTER
+            textSize = 12f
+            setTextColor(Color.parseColor("#333333"))
+            typeface = ResourcesCompat.getFont(ctx, R.font.commissioner_regular)
         }
+        return ViewHolder(tv)
     }
 
-    override fun getItemCount(): Int = times.size
+    override fun onBindViewHolder(holder: ViewHolder, position: Int) {
+        holder.tvTime.text = timeLabels[position]
+    }
+
+    override fun getItemCount(): Int = timeLabels.size
 }
