@@ -286,6 +286,7 @@ class OwnerDeviceFormFragment(
             .setHour(parts?.getOrNull(0)?.toIntOrNull() ?: 8)
             .setMinute(parts?.getOrNull(1)?.toIntOrNull() ?: 0)
             .setTitleText(title)
+            .setInputMode(MaterialTimePicker.INPUT_MODE_CLOCK)
             .build()
 
         picker.addOnPositiveButtonClickListener {

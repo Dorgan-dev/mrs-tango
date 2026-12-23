@@ -1,6 +1,5 @@
 package com.example.mrs_tango.customer.schedule
 
-import android.app.DatePickerDialog
 import android.content.res.ColorStateList
 import android.graphics.Color
 import android.graphics.Typeface
@@ -32,17 +31,21 @@ import com.example.mrs_tango.R
 import com.example.mrs_tango.core.base.BaseDrawerActivity
 import com.example.mrs_tango.core.data.model.ScheduleCell
 import com.example.mrs_tango.core.data.model.ScheduleDeviceRow
+import com.example.mrs_tango.core.ui.device.DeviceDetailBottomSheet
 import com.example.mrs_tango.core.utils.toRupiah
 import com.example.mrs_tango.customer.booking.CustomerBookingFragment
 import com.example.mrs_tango.databinding.FragmentCustomerScheduleBinding
 import com.google.android.material.chip.Chip
 import com.google.android.material.chip.ChipGroup
+import com.google.android.material.datepicker.CalendarConstraints
+import com.google.android.material.datepicker.DateValidatorPointForward
+import com.google.android.material.datepicker.MaterialDatePicker
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
-import java.util.Calendar
-import com.example.mrs_tango.core.ui.device.DeviceDetailBottomSheet
+import java.util.Date
 import java.util.Locale
+import java.util.TimeZone
 
 class CustomerScheduleFragment : Fragment() {
 
@@ -126,35 +129,36 @@ class CustomerScheduleFragment : Fragment() {
     }
 
     private fun showDatePicker() {
-        val sdf = SimpleDateFormat("yyyy-MM-dd", Locale.US)
-        val cal = Calendar.getInstance()
-        try {
-            cal.time = sdf.parse(viewModel.selectedDate.value) ?: cal.time
-        } catch (_: Exception) {
+        val constraintsBuilder = CalendarConstraints.Builder()
+            .setValidator(DateValidatorPointForward.now())
+
+        val datePickerBuilder = MaterialDatePicker.Builder.datePicker()
+            .setTitleText("Pilih Tanggal Jadwal")
+            .setCalendarConstraints(constraintsBuilder.build())
+
+        val currentDateStr = viewModel.selectedDate.value
+        if (currentDateStr.isNotBlank()) {
+            try {
+                val sdf = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).apply {
+                    timeZone = TimeZone.getTimeZone("UTC")
+                }
+                sdf.parse(currentDateStr)?.time?.let { selection ->
+                    datePickerBuilder.setSelection(selection)
+                }
+            } catch (_: Exception) {
+            }
         }
 
-        val picker = DatePickerDialog(
-            requireContext(),
-            { _, year, month, dayOfMonth ->
-                val picked = String.format(Locale.US, "%04d-%02d-%02d", year, month + 1, dayOfMonth)
-                viewModel.loadSchedule(picked)
-            },
-            cal.get(Calendar.YEAR),
-            cal.get(Calendar.MONTH),
-            cal.get(Calendar.DAY_OF_MONTH)
-        )
-        // Kunci kalender agar tidak bisa memilih hari sebelumnya
-        picker.datePicker.minDate = startOfTodayMillis()
-        picker.show()
-    }
+        val datePicker = datePickerBuilder.build()
 
-    private fun startOfTodayMillis(): Long {
-        return Calendar.getInstance().apply {
-            set(Calendar.HOUR_OF_DAY, 0)
-            set(Calendar.MINUTE, 0)
-            set(Calendar.SECOND, 0)
-            set(Calendar.MILLISECOND, 0)
-        }.timeInMillis
+        datePicker.addOnPositiveButtonClickListener { selection ->
+            val formatter = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault())
+            formatter.timeZone = TimeZone.getTimeZone("UTC")
+            val picked = formatter.format(Date(selection))
+            viewModel.loadSchedule(picked)
+        }
+
+        datePicker.show(parentFragmentManager, "DATE_PICKER")
     }
 
     private fun showFilterDialog() {

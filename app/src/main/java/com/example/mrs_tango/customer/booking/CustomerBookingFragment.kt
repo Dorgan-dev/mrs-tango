@@ -1,8 +1,6 @@
 package com.example.mrs_tango.customer.booking
 
 import android.annotation.SuppressLint
-import android.app.DatePickerDialog
-import android.app.TimePickerDialog
 import android.content.Context
 import android.net.Uri
 import android.os.Bundle
@@ -29,12 +27,18 @@ import com.example.mrs_tango.core.utils.QrisDynamicGenerator
 import com.example.mrs_tango.core.utils.Result
 import com.example.mrs_tango.core.utils.toRupiah
 import com.example.mrs_tango.databinding.FragmentCustomerBookingBinding
+import com.google.android.material.datepicker.CalendarConstraints
+import com.google.android.material.datepicker.DateValidatorPointForward
+import com.google.android.material.datepicker.MaterialDatePicker
+import com.google.android.material.timepicker.MaterialTimePicker
+import com.google.android.material.timepicker.TimeFormat
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.text.SimpleDateFormat
 import java.util.Calendar
+import java.util.Date
 import java.util.Locale
 import java.util.TimeZone
 
@@ -114,34 +118,53 @@ class CustomerBookingFragment : Fragment() {
 
     private fun setupListeners() {
         binding.etUsageDate.setOnClickListener {
-            val calendar = Calendar.getInstance()
-            val picker = DatePickerDialog(
-                requireContext(),
-                { _, year, month, dayOfMonth ->
-                    selectedDate = String.format(Locale.US, "%04d-%02d-%02d", year, month + 1, dayOfMonth)
-                    binding.etUsageDate.setText(selectedDate)
-                },
-                calendar.get(Calendar.YEAR),
-                calendar.get(Calendar.MONTH),
-                calendar.get(Calendar.DAY_OF_MONTH)
-            )
-            picker.datePicker.minDate = System.currentTimeMillis() - 1000
-            picker.show()
+            val constraintsBuilder = CalendarConstraints.Builder()
+                .setValidator(DateValidatorPointForward.now())
+
+            val datePickerBuilder = MaterialDatePicker.Builder.datePicker()
+                .setTitleText("Pilih Tanggal Bermain")
+                .setCalendarConstraints(constraintsBuilder.build())
+
+            if (selectedDate.isNotBlank()) {
+                try {
+                    val sdf = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).apply {
+                        timeZone = TimeZone.getTimeZone("UTC")
+                    }
+                    sdf.parse(selectedDate)?.time?.let { selection ->
+                        datePickerBuilder.setSelection(selection)
+                    }
+                } catch (_: Exception) {
+                }
+            }
+
+            val datePicker = datePickerBuilder.build()
+
+            datePicker.addOnPositiveButtonClickListener { selection ->
+                val formatter = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault())
+                formatter.timeZone = TimeZone.getTimeZone("UTC")
+                selectedDate = formatter.format(Date(selection))
+                binding.etUsageDate.setText(selectedDate)
+            }
+            datePicker.show(parentFragmentManager, "DATE_PICKER")
         }
 
         binding.etStartTime.setOnClickListener {
-            TimePickerDialog(
-                requireContext(),
-                { _, hourOfDay, minute ->
-                    selectedHour = hourOfDay
-                    selectedMinute = minute
-                    binding.etStartTime.setText(String.format(Locale.US, "%02d:%02d", hourOfDay, minute))
-                    recalculatePriceAndDp()
-                },
-                selectedHour,
-                selectedMinute,
-                true
-            ).show()
+            val timePicker = MaterialTimePicker.Builder()
+                .setTimeFormat(TimeFormat.CLOCK_24H)
+                .setHour(selectedHour)
+                .setMinute(selectedMinute)
+                .setTitleText("Pilih Jam Bermain")
+                .setInputMode(MaterialTimePicker.INPUT_MODE_CLOCK)
+                .build()
+
+            timePicker.addOnPositiveButtonClickListener {
+                selectedHour = timePicker.hour
+                selectedMinute = timePicker.minute
+                binding.etStartTime.setText(String.format(Locale.US, "%02d:%02d", selectedHour, selectedMinute))
+                recalculatePriceAndDp()
+            }
+
+            timePicker.show(parentFragmentManager, "TIME_PICKER")
         }
 
         binding.tilDuration.editText?.doAfterTextChanged { editable ->

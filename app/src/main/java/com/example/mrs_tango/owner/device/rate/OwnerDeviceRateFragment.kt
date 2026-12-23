@@ -55,14 +55,14 @@ class OwnerDeviceRateFragment(
         renderExistingRates()
 
         binding.btnPickStartTime.setOnClickListener {
-            showTimePicker("Jam Mulai Shift") { hour, minute ->
+            showTimePicker("Jam Mulai Shift", startTimeSql) { hour, minute ->
                 startTimeSql = formatTime(hour, minute, withSeconds = true)
                 binding.btnPickStartTime.text = "Mulai: ${formatTime(hour, minute)}"
             }
         }
 
         binding.btnPickEndTime.setOnClickListener {
-            showTimePicker("Jam Selesai Shift") { hour, minute ->
+            showTimePicker("Jam Selesai Shift", endTimeSql) { hour, minute ->
                 endTimeSql = formatTime(hour, minute, withSeconds = true)
                 binding.btnPickEndTime.text = "Selesai: ${formatTime(hour, minute)}"
             }
@@ -178,10 +178,17 @@ class OwnerDeviceRateFragment(
     }
 
     // Menampilkan dialog MaterialTimePicker 24 jam dan mengembalikan jam serta menit yang dipilih.
-    private fun showTimePicker(title: String, onPicked: (hour: Int, minute: Int) -> Unit) {
+    private fun showTimePicker(title: String, initialTimeSql: String? = null, onPicked: (hour: Int, minute: Int) -> Unit) {
+        val parts = initialTimeSql?.split(":")
+        val hour = parts?.getOrNull(0)?.toIntOrNull() ?: 8
+        val minute = parts?.getOrNull(1)?.toIntOrNull() ?: 0
+
         val picker = MaterialTimePicker.Builder()
             .setTimeFormat(TimeFormat.CLOCK_24H)
+            .setHour(hour)
+            .setMinute(minute)
             .setTitleText(title)
+            .setInputMode(MaterialTimePicker.INPUT_MODE_CLOCK)
             .build()
         picker.addOnPositiveButtonClickListener { onPicked(picker.hour, picker.minute) }
         picker.show(parentFragmentManager, title)
