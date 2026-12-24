@@ -87,7 +87,6 @@ class ProfileFragment : Fragment() {
 
         binding.btnEditProfile.setOnClickListener { showEditProfileBottomSheet() }
         binding.cvAvatar.setOnClickListener { showEditProfileBottomSheet() }
-        binding.btnLogout.setOnClickListener { (activity as? BaseDrawerActivity)?.performLogout() }
 
         observeViewModel()
         if (currentUserId.isNotEmpty()) viewModel.fetchProfile(currentUserId)
@@ -110,6 +109,9 @@ class ProfileFragment : Fragment() {
         items.forEachIndexed { index, item ->
             val row = layoutInflater.inflate(R.layout.item_profile_menu_row, container, false)
             row.findViewById<TextView>(R.id.tvMenuTitle).apply {
+                if (item.itemId == R.id.profile_customer_delete_account) {
+                    setTextColor(android.graphics.Color.parseColor("#C62828"))
+                }
                 text = item.title
                 setCompoundDrawablesRelativeWithIntrinsicBounds(item.icon, null, chevron, null)
                 setOnClickListener {

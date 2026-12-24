@@ -68,4 +68,6 @@ dependencies {
 
     //string to qr code
     implementation("com.google.zxing:core:3.5.3")
+    // edge function supabase for otp
+    implementation("io.github.jan-tennert.supabase:functions-kt")
 }

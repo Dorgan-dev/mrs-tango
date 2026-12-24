@@ -1,5 +1,6 @@
 package com.example.mrs_tango.customer
 
+import android.content.Intent
 import android.os.Bundle
 import android.view.ViewGroup
 import android.widget.Toast
@@ -9,16 +10,24 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.FragmentManager
+import androidx.lifecycle.lifecycleScope
 import com.example.mrs_tango.R
+import com.example.mrs_tango.core.utils.Result
+import com.example.mrs_tango.auth.AuthActivity
 import com.example.mrs_tango.core.base.BaseDrawerActivity
+import com.example.mrs_tango.core.data.model.OtpPurpose
+import com.example.mrs_tango.core.data.repository.AccountDeletionRepository
+import com.example.mrs_tango.core.ui.profile.DeleteAccountBottomSheet
 import com.example.mrs_tango.customer.fnb.CustomerFnbCatalogFragment
 import com.example.mrs_tango.customer.home.CustomerHomeFragment
 import com.example.mrs_tango.customer.notification.CustomerNotificationFragment
 import com.example.mrs_tango.core.ui.profile.ProfileFragment
+import com.example.mrs_tango.core.ui.verification.VerificationFragment
 import com.example.mrs_tango.customer.booking.history.CustomerBookingHistoryFragment
 import com.example.mrs_tango.customer.schedule.CustomerScheduleFragment
 import com.example.mrs_tango.customer.transaction.CustomerTransactionHistoryFragment
 import com.example.mrs_tango.databinding.ActivityCustomerBinding
+import kotlinx.coroutines.launch
 
 class CustomerActivity : BaseDrawerActivity() {
 
@@ -29,6 +38,16 @@ class CustomerActivity : BaseDrawerActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+
+        supportFragmentManager.setFragmentResultListener(
+            VerificationFragment.RESULT_KEY,
+            this
+        ) { _, bundle ->
+            val purpose = bundle.getString(VerificationFragment.RESULT_PURPOSE)
+            if (purpose == OtpPurpose.DELETE_ACCOUNT.value) {
+                executeCustomerSoftDelete()
+            }
+        }
 
         binding = ActivityCustomerBinding.inflate(layoutInflater)
         setContentView(binding.root)
@@ -140,7 +159,52 @@ class CustomerActivity : BaseDrawerActivity() {
                 .addToBackStack(null)
                 .commit()
             R.id.customer_profile_loyalty -> Toast.makeText(this, "Fitur Poin Royalti segera hadir", Toast.LENGTH_SHORT).show()
+            R.id.profile_customer_delete_account -> {
+                val sheet = DeleteAccountBottomSheet()
+                sheet.onOtpSent = { email, userId, cooldown ->
+                    val otpFragment = VerificationFragment.newInstance(
+                        email = email,
+                        purpose = OtpPurpose.DELETE_ACCOUNT,
+                        userId = userId,
+                        cooldownSeconds = cooldown
+                    )
+                    supportFragmentManager.beginTransaction()
+                        .replace(binding.fragmentContainer.id, otpFragment)
+                        .addToBackStack("OtpDeleteAccount")
+                        .commit()
+                }
+                sheet.show(supportFragmentManager, "DeleteAccountBottomSheet")
+            }
             else -> super.onProfileMenuItemSelected(itemId)
+        }
+    }
+
+    private fun executeCustomerSoftDelete() {
+        val prefs = getSharedPreferences("user_pref", MODE_PRIVATE)
+        val userId = prefs.getString("user_id", "").orEmpty()
+        if (userId.isBlank()) return
+
+        lifecycleScope.launch {
+            when (val res = AccountDeletionRepository().softDeleteCustomer(userId)) {
+                is Result.Success -> {
+                    prefs.edit().clear().apply()
+                    Toast.makeText(
+                        this@CustomerActivity,
+                        "Akun Anda berhasil dihapus.",
+                        Toast.LENGTH_LONG
+                    ).show()
+                    val intent = Intent(this@CustomerActivity, AuthActivity::class.java).apply {
+                        flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+                    }
+                    startActivity(intent)
+                    finish()
+                }
+                is Result.Error -> {
+                    Toast.makeText(this@CustomerActivity, res.message, Toast.LENGTH_LONG).show()
+                }
+
+                else -> {}
+            }
         }
     }
 
