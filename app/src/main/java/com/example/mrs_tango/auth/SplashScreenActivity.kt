@@ -36,10 +36,10 @@ class SplashScreenActivity : AppCompatActivity() {
             delay(2000.milliseconds)
 
             val sharedPref = getSharedPreferences("user_pref", MODE_PRIVATE)
-            val isLoggedIn = sharedPref.getBoolean("isLogin", false)
+            val isLoggedIn = sharedPref.getBoolean("is_logged_in", false)
             val role = sharedPref.getString("role", null)?.trim()?.lowercase()
 
-            Log.d("SPLASH_CHECK", "isLogin=$isLoggedIn, role=$role")
+            Log.d("SPLASH_CHECK", "is_logged_in=$isLoggedIn, role=$role")
 
             val targetActivity = if (isLoggedIn) {
                 when (role) {

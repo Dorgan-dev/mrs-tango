@@ -14,10 +14,13 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.widget.Toolbar
 import androidx.core.view.GravityCompat
 import androidx.drawerlayout.widget.DrawerLayout
+import androidx.lifecycle.lifecycleScope
 import com.example.mrs_tango.R
 import com.example.mrs_tango.auth.AuthActivity
+import com.example.mrs_tango.core.auth.GoogleSignInHelper
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.navigation.NavigationView
+import kotlinx.coroutines.launch
 
 abstract class BaseDrawerActivity : AppCompatActivity() {
     protected lateinit var drawerLayout: DrawerLayout
@@ -181,6 +184,7 @@ abstract class BaseDrawerActivity : AppCompatActivity() {
 
                 val intent = Intent(this, AuthActivity::class.java)
                 startActivity(intent)
+                lifecycleScope.launch { GoogleSignInHelper(this@BaseDrawerActivity).clearSession() }
                 this.finish()
             }
             .setNegativeButton("Batal") { dialog, _ ->

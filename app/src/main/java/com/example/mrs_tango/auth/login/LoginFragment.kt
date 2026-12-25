@@ -43,6 +43,23 @@ class LoginFragment : Fragment() {
 
         setupListeners()
         observeViewModel()
+
+        binding.btnGoogle.setOnClickListener {
+            (activity as? AuthActivity)?.startGoogleSignIn(
+                onLoadingChanged = { loading ->
+                    binding.btnGoogle.isEnabled = !loading
+                    binding.btnGoogle.text =
+                        if (loading) "Memuat..." else "Google"
+                },
+                onError = { message ->
+                    MaterialAlertDialogBuilder(requireContext())
+                        .setTitle("Autentikasi Google")
+                        .setMessage(message)
+                        .setPositiveButton("OK", null)
+                        .show()
+                }
+            )
+        }
     }
 
     private fun setupListeners() {
@@ -96,7 +113,7 @@ class LoginFragment : Fragment() {
 
                             // Simpan sesi lengkap dari Supabase ke SharedPreferences
                             sharedPref.edit {
-                                putBoolean("isLogin", true)
+                                putBoolean("is_logged_in", true)
                                 putString("user_id", user.id)
                                 putString("name", user.name)
                                 putString("user_name", user.name)

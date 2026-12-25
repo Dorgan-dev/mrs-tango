@@ -98,6 +98,23 @@ class RegisterFragment : Fragment() {
                 .addToBackStack(null)
                 .commit()
         }
+
+        binding.btnGoogle.setOnClickListener {
+            (activity as? AuthActivity)?.startGoogleSignIn(
+                onLoadingChanged = { loading ->
+                    binding.btnGoogle.isEnabled = !loading
+                    binding.btnGoogle.text =
+                        if (loading) "Memuat..." else "Google"
+                },
+                onError = { message ->
+                    MaterialAlertDialogBuilder(requireContext())
+                        .setTitle("Autentikasi Google")
+                        .setMessage(message)
+                        .setPositiveButton("OK", null)
+                        .show()
+                }
+            )
+        }
     }
 
     private fun validateInputs(
