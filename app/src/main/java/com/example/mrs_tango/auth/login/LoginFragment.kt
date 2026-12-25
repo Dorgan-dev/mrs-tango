@@ -20,6 +20,7 @@ import com.example.mrs_tango.owner.OwnerActivity
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import kotlinx.coroutines.launch
 import androidx.core.content.edit
+import com.example.mrs_tango.auth.AuthActivity
 import com.example.mrs_tango.cashier.CashierActivity
 
 
@@ -60,6 +61,10 @@ class LoginFragment : Fragment() {
                 .replace(R.id.fragment_container, RegisterFragment())
                 .addToBackStack(null)
                 .commit()
+        }
+
+        binding.tvForgotPassword.setOnClickListener {
+            (activity as? AuthActivity)?.openForgotPassword()
         }
     }
 

@@ -22,7 +22,7 @@ import com.example.mrs_tango.customer.fnb.CustomerFnbCatalogFragment
 import com.example.mrs_tango.customer.home.CustomerHomeFragment
 import com.example.mrs_tango.customer.notification.CustomerNotificationFragment
 import com.example.mrs_tango.core.ui.profile.ProfileFragment
-import com.example.mrs_tango.core.ui.verification.VerificationFragment
+import com.example.mrs_tango.auth.verification.VerificationFragment
 import com.example.mrs_tango.customer.booking.history.CustomerBookingHistoryFragment
 import com.example.mrs_tango.customer.schedule.CustomerScheduleFragment
 import com.example.mrs_tango.customer.transaction.CustomerTransactionHistoryFragment

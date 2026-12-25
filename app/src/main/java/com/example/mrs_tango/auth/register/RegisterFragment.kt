@@ -1,15 +1,21 @@
 package com.example.mrs_tango.auth.register
 
 import android.os.Bundle
+import android.util.Patterns
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import android.widget.Toast
 import androidx.fragment.app.Fragment
-import androidx.fragment.app.viewModels
+import androidx.fragment.app.activityViewModels
 import androidx.lifecycle.lifecycleScope
 import com.example.mrs_tango.R
+import com.example.mrs_tango.auth.AuthActivity
+import com.example.mrs_tango.auth.AuthFlowViewModel
+import com.example.mrs_tango.auth.PendingRegistration
 import com.example.mrs_tango.auth.login.LoginFragment
+import com.example.mrs_tango.core.data.model.OtpPurpose
+import com.example.mrs_tango.core.data.repository.EmailOtpRepository
+import com.example.mrs_tango.core.utils.Result
 import com.example.mrs_tango.databinding.FragmentRegisterBinding
 import com.google.android.material.datepicker.MaterialDatePicker
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
@@ -23,10 +29,13 @@ class RegisterFragment : Fragment() {
 
     private var _binding: FragmentRegisterBinding? = null
     private val binding get() = _binding!!
-    private val vm: RegisterViewModel by viewModels()
+
+    private val authFlowViewModel: AuthFlowViewModel by activityViewModels()
+    private val otpRepo = EmailOtpRepository()
 
     override fun onCreateView(
-        inflater: LayoutInflater, container: ViewGroup?,
+        inflater: LayoutInflater,
+        container: ViewGroup?,
         savedInstanceState: Bundle?
     ): View {
         _binding = FragmentRegisterBinding.inflate(inflater, container, false)
@@ -43,14 +52,15 @@ class RegisterFragment : Fragment() {
                 .build()
 
             datePicker.addOnPositiveButtonClickListener { selection ->
-                val formatter = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()) // Supabase butuh format YYYY-MM-DD
-                formatter.timeZone = TimeZone.getTimeZone("UTC")
+                val formatter = SimpleDateFormat("yyyy-MM-dd", Locale.US).apply {
+                    timeZone = TimeZone.getTimeZone("UTC")
+                }
                 binding.inputBirthDate.setText(formatter.format(Date(selection)))
             }
             datePicker.show(parentFragmentManager, "DATE_PICKER")
         }
 
-        // 2. Tombol Daftar (Hanya lempar data ke VM)
+        // 2. Tombol Daftar -> validasi lalu kirim OTP sebelum INSERT ke DB
         binding.btnDaftar.setOnClickListener {
             val name = binding.inputName.text.toString().trim()
             val email = binding.inputEmail.text.toString().trim()
@@ -59,60 +69,110 @@ class RegisterFragment : Fragment() {
             val confirmPassword = binding.inputConfirmPassword.text.toString().trim()
             val gender = getSelectedGender()
 
-            // Biarkan ViewModel yang melakukan validasi dan pemrosesan
-            vm.registerCustomer(name, email, gender, birthDate, password, confirmPassword)
-        }
-
-        // 3. Observe hasil dari ViewModel (StateFlow)
-        viewLifecycleOwner.lifecycleScope.launch {
-            vm.registerState.collect { state ->
-                when (state) {
-                    is RegisterState.Idle -> {
-                        binding.btnDaftar.isEnabled = true
-                        binding.btnDaftar.text = "Daftar"
-                    }
-
-                    is RegisterState.Loading -> {
-                        binding.btnDaftar.isEnabled = false
-                        binding.btnDaftar.text = "Memproses..."
-                    }
-
-                    is RegisterState.Success -> {
-                        binding.btnDaftar.isEnabled = true
-                        binding.btnDaftar.text = "Daftar"
-                        Toast.makeText(requireContext(), "Registrasi berhasil!", Toast.LENGTH_SHORT).show()
-
-                        vm.resetState()
-
-                        // Navigasi ke Login
-                        parentFragmentManager.beginTransaction()
-                            .replace(R.id.fragment_container, LoginFragment())
-                            .commit()
-                    }
-
-                    is RegisterState.Error -> {
-                        binding.btnDaftar.isEnabled = true
-                        binding.btnDaftar.text = "Daftar"
-
-                        MaterialAlertDialogBuilder(requireContext())
-                            .setTitle("Peringatan")
-                            .setMessage(state.message)
-                            .setPositiveButton("OK") { d, _ -> d.dismiss() }
-                            .show()
-
-                        vm.resetState()
-                    }
-                }
+            val validationError = validateInputs(
+                name = name,
+                email = email,
+                gender = gender,
+                birthDate = birthDate,
+                password = password,
+                confirmPassword = confirmPassword
+            )
+            if (validationError != null) {
+                showWarningDialog(validationError)
+                return@setOnClickListener
             }
+
+            startRegistrationWithOtp(
+                name = name,
+                email = email,
+                gender = gender,
+                birthDate = birthDate,
+                password = password
+            )
         }
 
-        // 4. Sudah punya akun? Login
+        // 3. Sudah punya akun? Login
         binding.btnMasuk.setOnClickListener {
             parentFragmentManager.beginTransaction()
                 .replace(R.id.fragment_container, LoginFragment())
                 .addToBackStack(null)
                 .commit()
         }
+    }
+
+    private fun validateInputs(
+        name: String,
+        email: String,
+        gender: String,
+        birthDate: String,
+        password: String,
+        confirmPassword: String
+    ): String? {
+        return when {
+            name.isEmpty() -> "Nama lengkap wajib diisi."
+            email.isEmpty() || !Patterns.EMAIL_ADDRESS.matcher(email).matches() ->
+                "Format email tidak valid."
+            gender.isEmpty() -> "Pilih jenis kelamin terlebih dahulu."
+            birthDate.isEmpty() -> "Tanggal lahir wajib diisi."
+            password.length < 6 -> "Password minimal 6 karakter."
+            password != confirmPassword -> "Konfirmasi password tidak cocok."
+            else -> null
+        }
+    }
+
+    private fun startRegistrationWithOtp(
+        name: String,
+        email: String,
+        gender: String,
+        birthDate: String,
+        password: String
+    ) {
+        val normalizedEmail = email.trim().lowercase()
+
+        viewLifecycleOwner.lifecycleScope.launch {
+            setRegisterLoading(true)
+            when (val res = otpRepo.sendOtp(normalizedEmail, OtpPurpose.REGISTER)) {
+                is Result.Success -> {
+                    setRegisterLoading(false)
+                    // Simpan data form sementara di Activity, BELUM di-INSERT ke mobile.users
+                    authFlowViewModel.savePendingRegistration(
+                        PendingRegistration(
+                            name = name.trim(),
+                            email = normalizedEmail,
+                            gender = gender,
+                            birthDate = birthDate,
+                            password = password
+                        )
+                    )
+                    val cooldown = res.data.cooldownSeconds.coerceAtLeast(60)
+                    (activity as? AuthActivity)?.openOtpVerification(
+                        email = normalizedEmail,
+                        purpose = OtpPurpose.REGISTER,
+                        cooldownSeconds = cooldown
+                    )
+                }
+                is Result.Error -> {
+                    setRegisterLoading(false)
+                    showWarningDialog(res.message)
+                }
+
+                else -> {}
+            }
+        }
+    }
+
+    private fun setRegisterLoading(loading: Boolean) {
+        binding.btnDaftar.isEnabled = !loading
+        binding.btnDaftar.text = if (loading) "Mengirim OTP..." else "Daftar"
+        binding.btnMasuk.isEnabled = !loading
+    }
+
+    private fun showWarningDialog(message: String) {
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle("Peringatan")
+            .setMessage(message)
+            .setPositiveButton("OK") { d, _ -> d.dismiss() }
+            .show()
     }
 
     private fun getSelectedGender(): String {

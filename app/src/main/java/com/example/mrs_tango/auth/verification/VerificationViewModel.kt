@@ -1,4 +1,4 @@
-package com.example.mrs_tango.core.ui.verification
+package com.example.mrs_tango.auth.verification
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope

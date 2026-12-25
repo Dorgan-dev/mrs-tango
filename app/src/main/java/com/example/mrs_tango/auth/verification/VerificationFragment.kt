@@ -1,4 +1,4 @@
-package com.example.mrs_tango.core.ui.verification
+package com.example.mrs_tango.auth.verification
 
 import android.os.Bundle
 import android.view.LayoutInflater
@@ -20,12 +20,9 @@ import com.example.mrs_tango.databinding.FragmentVerificationBinding
 import kotlinx.coroutines.launch
 
 class VerificationFragment : Fragment() {
-
     private var _binding: FragmentVerificationBinding? = null
     private val binding get() = _binding!!
-
     private val viewModel: VerificationViewModel by viewModels()
-
     private lateinit var email: String
     private lateinit var purpose: OtpPurpose
     private var userId: String? = null
@@ -60,9 +57,10 @@ class VerificationFragment : Fragment() {
         (activity as? BaseDrawerActivity)?.setToolbarBackMode(title)
 
         binding.tvOtpTitle.text = title
-        binding.tvOtpSubtitle.text =
-            "Masukkan 6 digit kode verifikasi yang telah dikirim ke\n$email"
+        binding.tvOtpSubtitle.text = "Masukkan 6 digit kode verifikasi yang telah dikirim ke\n$email"
         binding.btnVerifyOtp.text = buttonLabel
+        binding.tvBackToLogin.isVisible = activity !is BaseDrawerActivity
+        binding.tvBackToLogin.setOnClickListener { parentFragmentManager.popBackStack() }
 
         if (savedInstanceState == null) {
             viewModel.startCooldown(initialCooldown)
@@ -157,7 +155,6 @@ class VerificationFragment : Fragment() {
         const val RESULT_EMAIL = "result_email"
         const val RESULT_PURPOSE = "result_purpose"
         const val RESULT_OTP_ID = "result_otp_id"
-
         private const val ARG_EMAIL = "arg_email"
         private const val ARG_PURPOSE = "arg_purpose"
         private const val ARG_USER_ID = "arg_user_id"
