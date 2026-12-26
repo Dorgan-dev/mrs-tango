@@ -25,9 +25,14 @@ data class UserModel(
     @SerialName("birth_date")
     val birthDate: String? = null,
     val password: String? = null,
+    @SerialName("auth_provider")
+    val authProvider: String = "email",
+    @SerialName("google_sub")
+    val googleSub: String? = null,
     val phone: String? = null
 ) {
     val isActiveBool: Boolean get() = isActive == 1
+    val hasPassword: Boolean get() = !password.isNullOrBlank() && authProvider != "google"
 }
 
 typealias UserProfileModel = UserModel
