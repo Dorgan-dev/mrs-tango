@@ -98,15 +98,17 @@ class AuthActivity : AppCompatActivity() {
         val normalizedRole = user.role.trim().lowercase()
 
         getSharedPreferences("user_pref", MODE_PRIVATE).edit().apply {
-            putBoolean("is_logged_in", true) // samakan jika login manual pakai flag ini
+            putBoolean("is_logged_in", true)
             putString("user_id", user.id)
+            putString("name", user.name)
             putString("user_name", user.name)
+            putString("email", user.email)
             putString("user_email", user.email)
+            putString("role", normalizedRole)
             putString("user_role", normalizedRole)
-            putString("role", normalizedRole) // cadangan jika ada screen yang baca key "role"
             putString("auth_provider", user.authProvider)
             putBoolean("has_password", user.hasPassword)
-            commit() // gunakan commit() agar data pasti tertulis sebelum startActivity
+            commit()
         }
 
         Log.d("GoogleAuthFlow", "4. Pindah ke Activity untuk role=$normalizedRole")

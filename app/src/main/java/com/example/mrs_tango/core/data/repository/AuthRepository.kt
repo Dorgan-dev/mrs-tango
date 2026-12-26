@@ -12,10 +12,14 @@ class AuthRepository {
     suspend fun registerCustomer(user: UserModel): Result<UserModel> {
         return withContext(Dispatchers.IO) {
             try {
+                val normalizedEmail = user.email.trim().lowercase()
                 val existing = SupabaseClient.client
                     .from("users")
                     .select {
-                        filter { eq("email", user.email) }
+                        filter {
+                            ilike("email", normalizedEmail)
+                            exact("deleted_at", null)
+                        }
                     }
                     .decodeSingleOrNull<UserModel>()
 
@@ -23,10 +27,9 @@ class AuthRepository {
                     return@withContext Result.Error("Email sudah terdaftar")
                 }
 
-                // 1. Buat DTO Request untuk insert tanpa membawa properti 'id'
                 val req = CreateCustomerRequest(
                     name = user.name,
-                    email = user.email,
+                    email = normalizedEmail,
                     avatar = user.avatar,
                     role = "customer",
                     googleId = user.googleId,
@@ -38,7 +41,6 @@ class AuthRepository {
                     phone = user.phone
                 )
 
-                // 2. Insert menggunakan DTO request
                 val result = SupabaseClient.client
                     .from("users")
                     .insert(req) {
@@ -47,7 +49,6 @@ class AuthRepository {
                     .decodeSingle<UserModel>()
 
                 Result.Success(result)
-
             } catch (e: Exception) {
                 Result.Error(e.message ?: "Terjadi kesalahan saat menghubungi server")
             }
@@ -57,26 +58,34 @@ class AuthRepository {
     suspend fun loginUser(emailInput: String, passwordInput: String): Result<UserModel> {
         return withContext(Dispatchers.IO) {
             try {
-                val user = SupabaseClient.client // 1. Cari user berdasarkan email
+                val normalizedEmail = emailInput.trim().lowercase()
+                val user = SupabaseClient.client
                     .from("users")
                     .select {
                         filter {
-                            eq("email", emailInput)
-                            exact("deleted_at", null) // Wajib agar hanya membaca akun yang belum dihapus
+                            ilike("email", normalizedEmail)
+                            exact("deleted_at", null)
                         }
                     }
                     .decodeSingleOrNull<UserModel>()
+                    ?: return@withContext Result.Error("Email atau Password salah")
 
-                if (user == null || user.password != passwordInput) { // 3. Validasi kecocokan password (plain text sementara)
-                    return@withContext Result.Error("Email atau Password salah")
-                }
-
-                if (user.isActive == 0) { // 4. Validasi status akun aktif (opsional tapi disarankan)
+                if (user.isActive == 0) {
                     return@withContext Result.Error("Akun Anda dinonaktifkan. Hubungi Owner.")
                 }
 
-                Result.Success(user) // 5. Kembalikan objek UserModel lengkap (termasuk informasi role)
+                // Opsi A (Strict): akun murni Google tidak memiliki password lokal
+                if (user.authProvider == "google" || user.password.isNullOrBlank()) {
+                    return@withContext Result.Error(
+                        "Akun ini terdaftar menggunakan Google. Silakan masuk menggunakan tombol Google."
+                    )
+                }
 
+                if (user.password != passwordInput) {
+                    return@withContext Result.Error("Email atau Password salah")
+                }
+
+                Result.Success(user)
             } catch (e: Exception) {
                 Result.Error(e.message ?: "Terjadi kesalahan saat menghubungi server")
             }

@@ -23,6 +23,7 @@ import com.example.mrs_tango.customer.home.CustomerHomeFragment
 import com.example.mrs_tango.customer.notification.CustomerNotificationFragment
 import com.example.mrs_tango.core.ui.profile.ProfileFragment
 import com.example.mrs_tango.auth.verification.VerificationFragment
+import com.example.mrs_tango.core.auth.GoogleSignInHelper
 import com.example.mrs_tango.customer.booking.history.CustomerBookingHistoryFragment
 import com.example.mrs_tango.customer.schedule.CustomerScheduleFragment
 import com.example.mrs_tango.customer.transaction.CustomerTransactionHistoryFragment
@@ -71,7 +72,13 @@ class CustomerActivity : BaseDrawerActivity() {
         supportFragmentManager.addOnBackStackChangedListener {
             val count = supportFragmentManager.backStackEntryCount
             if (count > 0) {
-                setToolbarBackMode("Form Booking")
+                val topName = supportFragmentManager.getBackStackEntryAt(count - 1).name
+                val backTitle = when (topName) {
+                    "OtpDeleteAccount" -> "Konfirmasi Hapus Akun"
+                    "BookingHistory" -> "Riwayat Booking"
+                    else -> "Form Booking"
+                }
+                setToolbarBackMode(backTitle)
                 binding.iconChat.isVisible = false
                 binding.iconNotif.isVisible = false
                 binding.bottomNavView.isVisible = false
@@ -187,7 +194,8 @@ class CustomerActivity : BaseDrawerActivity() {
         lifecycleScope.launch {
             when (val res = AccountDeletionRepository().softDeleteCustomer(userId)) {
                 is Result.Success -> {
-                    prefs.edit().clear().apply()
+                    GoogleSignInHelper(this@CustomerActivity).clearSession()
+                    prefs.edit().clear().commit()
                     Toast.makeText(
                         this@CustomerActivity,
                         "Akun Anda berhasil dihapus.",
@@ -202,7 +210,6 @@ class CustomerActivity : BaseDrawerActivity() {
                 is Result.Error -> {
                     Toast.makeText(this@CustomerActivity, res.message, Toast.LENGTH_LONG).show()
                 }
-
                 else -> {}
             }
         }

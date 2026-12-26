@@ -110,20 +110,21 @@ class LoginFragment : Fragment() {
                             binding.btnMasuk.text = "Masuk"
 
                             val user = state.user
+                            val normalizedRole = user.role.trim().lowercase()
 
-                            // Simpan sesi lengkap dari Supabase ke SharedPreferences
-                            sharedPref.edit {
+                            sharedPref.edit(commit = true) {
                                 putBoolean("is_logged_in", true)
                                 putString("user_id", user.id)
                                 putString("name", user.name)
                                 putString("user_name", user.name)
                                 putString("email", user.email)
                                 putString("user_email", user.email)
-                                putString("role", user.role)
-                                putString("user_role", user.role)
+                                putString("role", normalizedRole)
+                                putString("user_role", normalizedRole)
+                                putString("auth_provider", user.authProvider)
+                                putBoolean("has_password", user.hasPassword)
                             }
 
-                            // Arahkan ke Activity sesuai dengan role yang dikembalikan ViewModel
                             navigateByRole(state.targetDestination)
                         }
 
@@ -144,19 +145,16 @@ class LoginFragment : Fragment() {
     }
 
     private fun navigateByRole(destination: String) {
-        val intent = when (destination) {
-            "OWNER_HOME" -> {
-                Intent(requireContext(), OwnerActivity::class.java)
-            }
-            "CASHIER_HOME" -> {
-                Intent(requireContext(), CashierActivity::class.java)
-            }
-            "CUSTOMER_HOME" -> {
-                Intent(requireContext(), CustomerActivity::class.java)
-            }
+        val targetClass = when (destination) {
+            "OWNER_HOME" -> OwnerActivity::class.java
+            "CASHIER_HOME" -> CashierActivity::class.java
+            "CUSTOMER_HOME" -> CustomerActivity::class.java
             else -> return
         }
 
+        val intent = Intent(requireContext(), targetClass).apply {
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+        }
         startActivity(intent)
         requireActivity().finish()
     }

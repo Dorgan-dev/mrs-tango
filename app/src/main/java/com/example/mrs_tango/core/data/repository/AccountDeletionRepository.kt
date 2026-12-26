@@ -21,7 +21,9 @@ private data class UserAuthCheckRow(
     val id: String,
     val email: String = "",
     val role: String = "",
-    val password: String = "",
+    val password: String? = null,
+    @SerialName("auth_provider")
+    val authProvider: String = "email",
     @SerialName("is_active")
     val isActive: Int = 1
 )
@@ -35,15 +37,11 @@ class AccountDeletionRepository {
         private const val TAG = "AccountDeletionRepo"
     }
 
-    /**
-     * Memvalidasi password customer saat ini dan memastikan tidak ada sesi bermain aktif
-     * sebelum mengirim OTP hapus akun.
-     */
-    suspend fun validateBeforeDelete(userId: String, inputPassword: String): Result<String> {
+    suspend fun validateBeforeDelete(userId: String, inputPassword: String?): Result<String> {
         return withContext(Dispatchers.IO) {
             try {
                 val user = SupabaseClient.client.from("users")
-                    .select(columns = Columns.raw("id, email, role, password, is_active")) {
+                    .select(columns = Columns.raw("id, email, role, password, auth_provider, is_active")) {
                         filter {
                             eq("id", userId)
                             exact("deleted_at", null)
@@ -56,11 +54,20 @@ class AccountDeletionRepository {
                     return@withContext Result.Error("Hapus akun mandiri hanya untuk akun Customer.")
                 }
 
-                if (!verifyPasswordMatches(inputPassword, user.password)) {
-                    return@withContext Result.Error("Password yang Anda masukkan salah.")
+                val requiresPassword =
+                    user.authProvider != "google" && !user.password.isNullOrBlank()
+
+                if (requiresPassword) {
+                    val pwd = inputPassword.orEmpty()
+                    if (pwd.isBlank()) {
+                        return@withContext Result.Error("Password wajib diisi untuk konfirmasi.")
+                    }
+                    if (!verifyPasswordMatches(pwd, user.password!!)) {
+                        return@withContext Result.Error("Password yang Anda masukkan salah.")
+                    }
                 }
 
-                // Cek sesi bermain aktif milik customer (jika play_sessions memiliki kolom user_id)
+                // Cek sesi bermain aktif milik customer (berlaku untuk akun email, google, maupun both)
                 runCatching {
                     val activeSessions = SupabaseClient.client.from("play_sessions")
                         .select(columns = Columns.raw("id")) {

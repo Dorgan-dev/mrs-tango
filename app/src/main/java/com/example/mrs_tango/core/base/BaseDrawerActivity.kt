@@ -171,21 +171,23 @@ abstract class BaseDrawerActivity : AppCompatActivity() {
     }
 
     fun performLogout() {
-        val sharedPref = this.getSharedPreferences("user_pref", MODE_PRIVATE)
+        val sharedPref = getSharedPreferences("user_pref", MODE_PRIVATE)
 
         MaterialAlertDialogBuilder(this)
             .setTitle("Konfirmasi")
             .setMessage("Apakah anda ingin logout?")
             .setPositiveButton("Ya") { dialog, _ ->
-                val editor = sharedPref.edit()
-                editor.clear()
-                editor.apply()
                 dialog.dismiss()
+                lifecycleScope.launch {
+                    GoogleSignInHelper(this@BaseDrawerActivity).clearSession()
+                    sharedPref.edit().clear().commit()
 
-                val intent = Intent(this, AuthActivity::class.java)
-                startActivity(intent)
-                lifecycleScope.launch { GoogleSignInHelper(this@BaseDrawerActivity).clearSession() }
-                this.finish()
+                    val intent = Intent(this@BaseDrawerActivity, AuthActivity::class.java).apply {
+                        flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+                    }
+                    startActivity(intent)
+                    finish()
+                }
             }
             .setNegativeButton("Batal") { dialog, _ ->
                 dialog.dismiss()

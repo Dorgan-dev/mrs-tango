@@ -23,7 +23,6 @@ class DeleteAccountBottomSheet : BottomSheetDialogFragment() {
     private val deletionRepo = AccountDeletionRepository()
     private val otpRepo = EmailOtpRepository()
 
-    /** Dipanggil setelah password benar & OTP berhasil dikirim via email */
     var onOtpSent: ((email: String, userId: String, cooldownSeconds: Int) -> Unit)? = null
 
     override fun onCreateView(
@@ -41,19 +40,32 @@ class DeleteAccountBottomSheet : BottomSheetDialogFragment() {
         val prefs = requireContext().getSharedPreferences("user_pref", Context.MODE_PRIVATE)
         val userId = prefs.getString("user_id", "").orEmpty()
         val email = prefs.getString("user_email", "").orEmpty()
+        val authProvider = prefs.getString("auth_provider", "email").orEmpty()
+        val hasPassword = prefs.getBoolean("has_password", authProvider != "google")
+        val requiresPassword = hasPassword && authProvider != "google"
 
-        binding.tvDeleteTargetEmail.text =
+        binding.tilDeletePassword.isVisible = requiresPassword
+        binding.tvDeleteTargetEmail.text = if (requiresPassword) {
             "Kode verifikasi akan dikirim ke email: $email"
+        } else {
+            "Akun ini terhubung dengan Google. Konfirmasi penghapusan dilakukan melalui kode OTP ke email: $email"
+        }
 
         binding.btnCancelDelete.setOnClickListener { dismiss() }
 
         binding.btnContinueDelete.setOnClickListener {
-            val password = binding.etDeletePassword.text?.toString().orEmpty()
-            if (password.isBlank()) {
-                binding.tilDeletePassword.error = "Password wajib diisi"
-                return@setOnClickListener
+            val password = if (requiresPassword) {
+                val input = binding.etDeletePassword.text?.toString().orEmpty()
+                if (input.isBlank()) {
+                    binding.tilDeletePassword.error = "Password wajib diisi"
+                    return@setOnClickListener
+                }
+                binding.tilDeletePassword.error = null
+                input
+            } else {
+                null
             }
-            binding.tilDeletePassword.error = null
+
             binding.tvDeleteError.isVisible = false
 
             if (userId.isBlank()) {
@@ -65,7 +77,7 @@ class DeleteAccountBottomSheet : BottomSheetDialogFragment() {
         }
     }
 
-    private fun validateAndSendOtp(userId: String, password: String) {
+    private fun validateAndSendOtp(userId: String, password: String?) {
         viewLifecycleOwner.lifecycleScope.launch {
             setLoading(true)
 
@@ -87,12 +99,10 @@ class DeleteAccountBottomSheet : BottomSheetDialogFragment() {
                             setLoading(false)
                             showError(otpRes.message)
                         }
-
-                        else -> {}
+                        else -> setLoading(false)
                     }
                 }
-
-                else -> {}
+                else -> setLoading(false)
             }
         }
     }

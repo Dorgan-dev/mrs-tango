@@ -21,17 +21,31 @@ private data class InsertCustomerUserRequest(
     val birthDate: String,
     val password: String,
     val role: String = "customer",
+    @SerialName("password_set")
+    val passwordSet: Int = 1,
+    @SerialName("auth_provider")
+    val authProvider: String = "email",
     @SerialName("is_active")
     val isActive: Int = 1
 )
 
 @Serializable
 private data class UpdatePasswordRequest(
-    val password: String
+    val password: String,
+    @SerialName("password_set")
+    val passwordSet: Int = 1
 )
 
 @Serializable
 private data class ActiveUserIdRow(val id: String)
+
+@Serializable
+private data class ActiveUserResetRow(
+    val id: String,
+    val password: String? = null,
+    @SerialName("auth_provider")
+    val authProvider: String = "email"
+)
 
 class AuthOtpActionRepository {
 
@@ -66,6 +80,8 @@ class AuthOtpActionRepository {
                         birthDate = data.birthDate,
                         password = transformPasswordForStorage(data.password),
                         role = "customer",
+                        passwordSet = 1,
+                        authProvider = "email",
                         isActive = 1
                     )
                 )
@@ -86,18 +102,30 @@ class AuthOtpActionRepository {
                 val normalizedEmail = email.trim().lowercase()
 
                 val targetUser = SupabaseClient.client.from("users")
-                    .select(columns = Columns.raw("id")) {
+                    .select(columns = Columns.raw("id, password, auth_provider")) {
                         filter {
                             ilike("email", normalizedEmail)
                             exact("deleted_at", null)
                             eq("is_active", 1)
                         }
                     }
-                    .decodeSingleOrNull<ActiveUserIdRow>()
+                    .decodeSingleOrNull<ActiveUserResetRow>()
                     ?: return@withContext Result.Error("Akun aktif tidak ditemukan.")
 
+                // Pengaman lapis kedua Opsi A (Strict)
+                if (targetUser.authProvider == "google" || targetUser.password.isNullOrBlank()) {
+                    return@withContext Result.Error(
+                        "Akun ini terdaftar menggunakan Google. Silakan masuk menggunakan tombol Google."
+                    )
+                }
+
                 SupabaseClient.client.from("users")
-                    .update(UpdatePasswordRequest(password = transformPasswordForStorage(newPassword))) {
+                    .update(
+                        UpdatePasswordRequest(
+                            password = transformPasswordForStorage(newPassword),
+                            passwordSet = 1
+                        )
+                    ) {
                         filter {
                             eq("id", targetUser.id)
                             exact("deleted_at", null)
