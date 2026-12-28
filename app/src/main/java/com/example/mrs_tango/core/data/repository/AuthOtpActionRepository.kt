@@ -145,4 +145,60 @@ class AuthOtpActionRepository {
     private fun transformPasswordForStorage(rawPassword: String): String {
         return rawPassword
     }
+
+    suspend fun changePassword(
+        userId: String,
+        oldPassword: String,
+        newPassword: String
+    ): Result<Boolean> {
+        return withContext(Dispatchers.IO) {
+            try {
+                val targetUser = SupabaseClient.client.from("users")
+                    .select(columns = Columns.raw("id, password, auth_provider")) {
+                        filter {
+                            eq("id", userId)
+                            exact("deleted_at", null)
+                            eq("is_active", 1)
+                        }
+                    }
+                    .decodeSingleOrNull<ActiveUserResetRow>()
+                    ?: return@withContext Result.Error("Akun aktif tidak ditemukan.")
+
+                // Pengaman Opsi A: akun Google murni tidak memiliki password lokal
+                if (targetUser.authProvider == "google" || targetUser.password.isNullOrBlank()) {
+                    return@withContext Result.Error(
+                        "Akun ini terdaftar menggunakan Google dan tidak memiliki password lokal."
+                    )
+                }
+
+                if (targetUser.password != transformPasswordForStorage(oldPassword)) {
+                    return@withContext Result.Error("Password lama yang Anda masukkan salah.")
+                }
+
+                if (oldPassword == newPassword) {
+                    return@withContext Result.Error("Password baru tidak boleh sama dengan password lama.")
+                }
+
+                SupabaseClient.client.from("users")
+                    .update(
+                        UpdatePasswordRequest(
+                            password = transformPasswordForStorage(newPassword),
+                            passwordSet = 1
+                        )
+                    ) {
+                        filter {
+                            eq("id", targetUser.id)
+                            exact("deleted_at", null)
+                        }
+                    }
+
+                Result.Success(true)
+            } catch (e: kotlin.coroutines.cancellation.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.e(TAG, "Gagal changePassword ($userId): ${e.message}", e)
+                Result.Error(e.message ?: "Gagal mengubah password.")
+            }
+        }
+    }
 }

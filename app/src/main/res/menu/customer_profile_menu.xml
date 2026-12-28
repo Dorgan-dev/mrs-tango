@@ -4,6 +4,9 @@
         android:id="@+id/profile_edit_account"
         android:title="Akun dan Profil" />
     <item
+        android:id="@+id/profile_change_password"
+        android:title="Ubah Password" />
+    <item
         android:id="@+id/customer_profile_settings"
         android:title="Pengaturan" />
     <item

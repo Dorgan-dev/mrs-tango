@@ -32,17 +32,16 @@ import com.google.android.material.navigation.NavigationView
 import kotlinx.coroutines.launch
 
 class ProfileFragment : Fragment() {
-
     private var _binding: FragmentProfileBinding? = null
     private val binding get() = _binding!!
-
     private val viewModel: ProfileViewModel by viewModels()
-
     private var currentUserId = ""
     private var currentUser: UserModel? = null
     private var selectedImageUri: Uri? = null
     private var editDialog: BottomSheetDialog? = null
     private var editSheetBinding: BottomSheetEditProfileBinding? = null
+    private var currentMenuRes: Int = R.menu.customer_profile_menu
+    private var canChangePassword: Boolean = true
 
     private val pickAvatarLauncher = registerForActivityResult(
         ActivityResultContracts.PickVisualMedia()
@@ -83,7 +82,17 @@ class ProfileFragment : Fragment() {
             "cashier"   -> R.menu.cashier_profile_menu
             else        -> R.menu.customer_profile_menu
         }
-        renderMenuFromXml(menuRes)
+
+        val authProvider = prefs.getString("auth_provider", "email").orEmpty()
+        val hasPassword = prefs.getBoolean("has_password", authProvider != "google")
+        canChangePassword = hasPassword && authProvider != "google"
+
+        currentMenuRes = when (role) {
+            "owner" -> R.menu.owner_profile_menu
+            "cashier", "kasir" -> R.menu.cashier_profile_menu
+            else -> R.menu.customer_profile_menu
+        }
+        renderMenuFromXml(currentMenuRes, canChangePassword)
 
         binding.btnEditProfile.setOnClickListener { showEditProfileBottomSheet() }
         binding.cvAvatar.setOnClickListener { showEditProfileBottomSheet() }
@@ -92,12 +101,11 @@ class ProfileFragment : Fragment() {
         if (currentUserId.isNotEmpty()) viewModel.fetchProfile(currentUserId)
     }
 
-    private fun renderMenuFromXml(@MenuRes menuRes: Int) {
+    private fun renderMenuFromXml(@MenuRes menuRes: Int, showChangePassword: Boolean) {
         val ctx = requireContext()
         val container = binding.menuListContainer
         container.removeAllViews()
 
-        // Memanfaatkan MenuInflater + PopupMenu (tanpa ditampilkan) untuk membaca res/menu/*.xml
         val popup = PopupMenu(ctx, container)
         requireActivity().menuInflater.inflate(menuRes, popup.menu)
         val chevron = ContextCompat.getDrawable(ctx, R.drawable.ic_chevron_right)
@@ -105,20 +113,24 @@ class ProfileFragment : Fragment() {
         val items = (0 until popup.menu.size())
             .map { popup.menu.getItem(it) }
             .filter { it.isVisible }
+            .filter { !(it.itemId == R.id.profile_change_password && !showChangePassword) }
 
         items.forEachIndexed { index, item ->
             val row = layoutInflater.inflate(R.layout.item_profile_menu_row, container, false)
             row.findViewById<TextView>(R.id.tvMenuTitle).apply {
+                text = item.title
+                setCompoundDrawablesRelativeWithIntrinsicBounds(item.icon, null, chevron, null)
                 if (item.itemId == R.id.profile_customer_delete_account) {
                     setTextColor(android.graphics.Color.parseColor("#C62828"))
                 }
-                text = item.title
-                setCompoundDrawablesRelativeWithIntrinsicBounds(item.icon, null, chevron, null)
                 setOnClickListener {
-                    if (item.itemId == R.id.profile_edit_account) {
-                        showEditProfileBottomSheet()
-                    } else {
-                        (activity as? BaseDrawerActivity)?.onProfileMenuItemSelected(item.itemId)
+                    when (item.itemId) {
+                        R.id.profile_edit_account -> showEditProfileBottomSheet()
+                        R.id.profile_change_password -> {
+                            ChangePasswordBottomSheet()
+                                .show(parentFragmentManager, "ChangePasswordBottomSheet")
+                        }
+                        else -> (activity as? BaseDrawerActivity)?.onProfileMenuItemSelected(item.itemId)
                     }
                 }
             }
@@ -190,9 +202,18 @@ class ProfileFragment : Fragment() {
                             is ProfileState.Success -> {
                                 currentUser = state.user
                                 bindUserToHeader(state.user)
+
+                                val freshCanChange = state.user.hasPassword
+                                requireContext().getSharedPreferences("user_pref", Context.MODE_PRIVATE).edit {
+                                    putString("auth_provider", state.user.authProvider)
+                                    putBoolean("has_password", freshCanChange)
+                                }
+                                if (freshCanChange != canChangePassword) {
+                                    canChangePassword = freshCanChange
+                                    renderMenuFromXml(currentMenuRes, canChangePassword)
+                                }
                             }
-                            is ProfileState.Error -> showToast(state.message)
-                            is ProfileState.Loading -> Unit
+                            else -> {}
                         }
                     }
                 }
