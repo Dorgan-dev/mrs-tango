@@ -29,7 +29,7 @@ data class BookingModel(
     @SerialName("dp_proof_url")
     val dpProofUrl: String? = null,
     val status: String? = "pending",
-    @SerialName("cancle_reason")
+    @SerialName("cancel_reason")
     val cancelReason: String? = null,
     @SerialName("canceled_by")
     val canceledBy: String? = null,
@@ -68,7 +68,7 @@ data class CreateBookingRequest(
     @SerialName("dp_proof_url")
     val dpProofUrl: String? = null,
     val status: String? = "pending",
-    @SerialName("cancle_reason")
+    @SerialName("cancel_reason")
     val cancelReason: String? = null,
     @SerialName("canceled_by")
     val canceledBy: String? = null
@@ -76,8 +76,8 @@ data class CreateBookingRequest(
 
 @Serializable
 data class CancelBookingRequest(
-    val status: String = "cancelled",
-    @SerialName("cancle_reason")
+    val status: String = "canceled",
+    @SerialName("cancel_reason")
     val cancelReason: String,
     @SerialName("canceled_by")
     val canceledBy: String? = null

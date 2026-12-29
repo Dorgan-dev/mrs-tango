@@ -150,7 +150,7 @@
                 android:textSize="12sp" />
         </LinearLayout>
 
-        <!-- Tombol Catat Refund (Untuk rejected/cancelled yang punya DP & belum di-refund) -->
+        <!-- Tombol Catat Refund (Untuk rejected/canceled yang punya DP & belum di-refund) -->
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnProcessRefund"
             style="@style/Widget.MaterialComponents.Button.OutlinedButton"
