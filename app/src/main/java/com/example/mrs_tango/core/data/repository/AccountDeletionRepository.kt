@@ -72,7 +72,7 @@ class AccountDeletionRepository {
                     val activeSessions = SupabaseClient.client.from("play_sessions")
                         .select(columns = Columns.raw("id")) {
                             filter {
-                                eq("user_id", userId)
+                                eq("customer_id", userId)
                                 eq("status", "active")
                             }
                             limit(1)

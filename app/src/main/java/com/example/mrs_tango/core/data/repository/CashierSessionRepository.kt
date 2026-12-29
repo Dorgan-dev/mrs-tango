@@ -254,7 +254,7 @@ class CashierSessionRepository {
                 SupabaseClient.client.from("play_sessions")
                     .update(
                         CancelSessionRequest(
-                            status = "cancelled",
+                            status = "canceled",
                             endedAt = formatUtcIso(System.currentTimeMillis())
                         )
                     ) {

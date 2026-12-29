@@ -145,7 +145,7 @@ data class ExtendSessionRequest(
 
 @Serializable
 data class CancelSessionRequest(
-    val status: String = "cancelled",
+    val status: String = "canceled",
     @SerialName("ended_at")
     val endedAt: String
 )

@@ -32,5 +32,16 @@ data class StoreSettingsForm(
     val storePhone: String = "",
     val qrisMerchantName: String = "",
     val qrisImageUrl: String = "",
-    val qrisPayload: String = ""
-)
+    val qrisPayload: String = "",
+    val openTime: String = "10:00",
+    val closeTime: String = "02:00",
+    val cutoffMinutes: Int = 75,
+    val storeIsOpen: Boolean = true
+) {
+    fun toOperatingHoursConfig() = com.example.mrs_tango.core.utils.OperatingHoursConfig(
+        openTime = openTime,
+        closeTime = closeTime,
+        cutoffMinutes = cutoffMinutes,
+        isOpen = storeIsOpen
+    )
+}

@@ -111,7 +111,7 @@ class BookingRepository(
         return withContext(Dispatchers.IO) {
             try {
                 val req = CancelBookingRequest(
-                    status = "cancelled",
+                    status = "canceled",
                     cancelReason = reason,
                     canceledBy = "customer"
                 )

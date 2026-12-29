@@ -57,7 +57,7 @@ class CustomerBookingHistoryAdapter(
                 "confirmed" -> Triple("DIKONFIRMASI", "#E8F5E9", "#1B5E20")
                 "completed" -> Triple("SELESAI", "#E3F2FD", "#1565C0")
                 "rejected" -> Triple("DITOLAK", "#FFEBEE", "#C62828")
-                "cancelled", "canceled" -> Triple("DIBATALKAN", "#FFEBEE", "#C62828")
+                "canceled", "canceled" -> Triple("DIBATALKAN", "#FFEBEE", "#C62828")
                 "expired" -> Triple("KEDALUWARSA", "#ECEFF1", "#455A64")
                 else -> Triple(status.uppercase(), "#ECEFF1", "#455A64")
             }
@@ -90,8 +90,8 @@ class CustomerBookingHistoryAdapter(
 
             if (!reason.isNullOrBlank()) {
                 val actor = when {
-                    item.cancelledBy.isNullOrBlank() -> ""
-                    item.cancelledBy == item.customerId -> "Pelanggan"
+                    item.canceledBy.isNullOrBlank() -> ""
+                    item.canceledBy == item.customerId -> "Pelanggan"
                     else -> "Kasir/Outlet"
                 }
 

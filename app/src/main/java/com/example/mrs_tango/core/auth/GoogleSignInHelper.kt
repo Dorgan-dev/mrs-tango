@@ -18,7 +18,7 @@ import java.util.UUID
 
 sealed class GoogleTokenResult {
     data class Success(val idToken: String) : GoogleTokenResult()
-    object Cancelled : GoogleTokenResult()
+    object Canceled : GoogleTokenResult()
     data class Error(val message: String) : GoogleTokenResult()
 }
 
@@ -61,7 +61,7 @@ class GoogleSignInHelper(private val context: Context) {
                 GoogleTokenResult.Error("Tipe kredensial Google tidak dikenali: ${credential.type}")
             }
         } catch (e: GetCredentialCancellationException) {
-            Log.w(TAG, "Cancelled: type=${e.type}, msg=${e.errorMessage}", e)
+            Log.w(TAG, "Canceled: type=${e.type}, msg=${e.errorMessage}", e)
             // Jika Play Services membawa pesan error teknis (bukan user tekan back), tampilkan
             val msg = e.errorMessage?.toString().orEmpty()
             if (msg.contains("reauth", ignoreCase = true) ||
@@ -71,7 +71,7 @@ class GoogleSignInHelper(private val context: Context) {
             ) {
                 GoogleTokenResult.Error("Google Sign-In ditolak sistem: $msg")
             } else {
-                GoogleTokenResult.Cancelled
+                GoogleTokenResult.Canceled
             }
         } catch (e: NoCredentialException) {
             Log.e(TAG, "NoCredential: ${e.errorMessage}", e)

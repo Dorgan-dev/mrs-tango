@@ -58,8 +58,8 @@ class AuthActivity : AppCompatActivity() {
             onLoadingChanged(true)
 
             when (val tokenRes = googleSignInHelper.requestIdToken(this@AuthActivity)) {
-                is GoogleTokenResult.Cancelled -> {
-                    Log.w("GoogleAuthFlow", "2. Dibatalkan (Cancelled)")
+                is GoogleTokenResult.Canceled -> {
+                    Log.w("GoogleAuthFlow", "2. Dibatalkan (Canceled)")
                     onLoadingChanged(false)
                 }
                 is GoogleTokenResult.Error -> {

@@ -36,10 +36,10 @@ data class BookingDetailsModel(
     @SerialName("dp_proof_url")
     val dpProofUrl: String? = null,
     val status: String? = "pending",
-    @SerialName("cancle_reason")
+    @SerialName("cancel_reason")
     val cancelReason: String? = null,
     @SerialName("canceled_by")
-    val cancelledBy: String? = null,
+    val canceledBy: String? = null,
     @SerialName("verified_at")
     val verifiedAt: String? = null,
     @SerialName("expires_at")

@@ -46,7 +46,7 @@ class CashierBookingAdapter(
                 "confirmed" -> Triple("TERKONFIRMASI", "#E8F5E9", "#1B5E20")
                 "completed" -> Triple("SELESAI", "#E3F2FD", "#1565C0")
                 "rejected" -> Triple("DITOLAK", "#FFEBEE", "#C62828")
-                "cancelled" -> Triple("DIBATALKAN", "#FFEBEE", "#C62828")
+                "canceled" -> Triple("DIBATALKAN", "#FFEBEE", "#C62828")
                 else -> Triple(status.uppercase(), "#ECEFF1", "#455A64")
             }
             binding.tvStatusBadge.text = label
@@ -90,7 +90,7 @@ class CashierBookingAdapter(
             }
 
             // Aksi Catat Refund (muncul jika ditolak/batal, ada DP, dan belum ada data refund)
-            val canRefund = status in listOf("rejected", "cancelled") &&
+            val canRefund = status in listOf("rejected", "canceled") &&
                     (item.dpAmount ?: 0) > 0 &&
                     refund == null
             if (canRefund) {

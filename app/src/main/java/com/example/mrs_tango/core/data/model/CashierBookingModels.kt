@@ -50,7 +50,7 @@ data class CashierBookingItem(
     @SerialName("dp_proof_file")
     val dpProofFile: String? = null,
     val status: String? = "pending",
-    @SerialName("cancle_reason")
+    @SerialName("cancel_reason")
     val cancleReason: String? = null,
     @SerialName("canceled_by")
     val canceledBy: String? = null,
@@ -100,7 +100,7 @@ data class ConfirmBookingRequest(
 @Serializable
 data class RejectBookingRequest(
     val status: String = "rejected",
-    @SerialName("cancle_reason")
+    @SerialName("cancel_reason")
     val cancleReason: String,
     @SerialName("canceled_by")
     val canceledBy: String

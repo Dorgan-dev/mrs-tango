@@ -43,7 +43,7 @@ class ScheduleRepository {
                     }
                     .decodeList<ScheduleBookingRow>()
                     .filter {
-                        it.status.lowercase() !in setOf("cancelled", "canceled", "rejected", "expired", "completed")
+                        it.status.lowercase() !in setOf("canceled", "canceled", "rejected", "expired", "completed")
                     }
 
                 val todayStr = todayDateString()

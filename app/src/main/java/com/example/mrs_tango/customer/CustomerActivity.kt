@@ -24,6 +24,7 @@ import com.example.mrs_tango.customer.notification.CustomerNotificationFragment
 import com.example.mrs_tango.core.ui.profile.ProfileFragment
 import com.example.mrs_tango.auth.verification.VerificationFragment
 import com.example.mrs_tango.core.auth.GoogleSignInHelper
+import com.example.mrs_tango.core.notification.FcmTokenManager
 import com.example.mrs_tango.customer.booking.history.CustomerBookingHistoryFragment
 import com.example.mrs_tango.customer.schedule.CustomerScheduleFragment
 import com.example.mrs_tango.customer.transaction.CustomerTransactionHistoryFragment
@@ -194,6 +195,7 @@ class CustomerActivity : BaseDrawerActivity() {
         lifecycleScope.launch {
             when (val res = AccountDeletionRepository().softDeleteCustomer(userId)) {
                 is Result.Success -> {
+                    FcmTokenManager.removeCurrentDeviceToken(this@CustomerActivity)
                     GoogleSignInHelper(this@CustomerActivity).clearSession()
                     prefs.edit().clear().commit()
                     Toast.makeText(

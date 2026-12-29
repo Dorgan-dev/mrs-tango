@@ -24,7 +24,7 @@ class OwnerSettingsViewModel(
     private val repository: OwnerSettingsRepository = OwnerSettingsRepository()
 ) : ViewModel() {
 
-    private val _toastMessage = MutableSharedFlow<String>()
+    private val _toastMessage = MutableSharedFlow<String>(extraBufferCapacity = 1)
     val toastMessage: SharedFlow<String> = _toastMessage.asSharedFlow()
 
     private val _state = MutableStateFlow<OwnerSettingsState>(OwnerSettingsState.Loading)
@@ -48,8 +48,8 @@ class OwnerSettingsViewModel(
             _state.value = OwnerSettingsState.Loading
             when (val res = repository.saveSettings(form)) {
                 is Result.Success -> {
-                    _state.value = OwnerSettingsState.Saved("Pengaturan toko & QRIS disimpan")
                     _state.value = OwnerSettingsState.Loaded(form)
+                    _toastMessage.emit("Pengaturan toko, jam operasional & QRIS disimpan")
                 }
                 is Result.Error -> _state.value = OwnerSettingsState.Error(res.message)
                 else -> Unit
