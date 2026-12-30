@@ -12,20 +12,20 @@ import androidx.fragment.app.Fragment
 import androidx.fragment.app.FragmentManager
 import androidx.lifecycle.lifecycleScope
 import com.example.mrs_tango.R
-import com.example.mrs_tango.core.utils.Result
 import com.example.mrs_tango.auth.AuthActivity
+import com.example.mrs_tango.auth.verification.VerificationFragment
+import com.example.mrs_tango.core.auth.GoogleSignInHelper
 import com.example.mrs_tango.core.base.BaseDrawerActivity
 import com.example.mrs_tango.core.data.model.OtpPurpose
 import com.example.mrs_tango.core.data.repository.AccountDeletionRepository
+import com.example.mrs_tango.core.notification.FcmTokenManager
+import com.example.mrs_tango.core.ui.notification.NotificationFragment
 import com.example.mrs_tango.core.ui.profile.DeleteAccountBottomSheet
+import com.example.mrs_tango.core.ui.profile.ProfileFragment
+import com.example.mrs_tango.core.utils.Result
+import com.example.mrs_tango.customer.booking.history.CustomerBookingHistoryFragment
 import com.example.mrs_tango.customer.fnb.CustomerFnbCatalogFragment
 import com.example.mrs_tango.customer.home.CustomerHomeFragment
-import com.example.mrs_tango.customer.notification.CustomerNotificationFragment
-import com.example.mrs_tango.core.ui.profile.ProfileFragment
-import com.example.mrs_tango.auth.verification.VerificationFragment
-import com.example.mrs_tango.core.auth.GoogleSignInHelper
-import com.example.mrs_tango.core.notification.FcmTokenManager
-import com.example.mrs_tango.customer.booking.history.CustomerBookingHistoryFragment
 import com.example.mrs_tango.customer.schedule.CustomerScheduleFragment
 import com.example.mrs_tango.customer.transaction.CustomerTransactionHistoryFragment
 import com.example.mrs_tango.databinding.ActivityCustomerBinding
@@ -67,7 +67,7 @@ class CustomerActivity : BaseDrawerActivity() {
         }
 
         binding.iconNotif.setOnClickListener {
-            replaceFragment(CustomerNotificationFragment(), "Notifikasi")
+            openNotificationPage()
         }
 
         supportFragmentManager.addOnBackStackChangedListener {
@@ -77,6 +77,8 @@ class CustomerActivity : BaseDrawerActivity() {
                 val backTitle = when (topName) {
                     "OtpDeleteAccount" -> "Konfirmasi Hapus Akun"
                     "BookingHistory" -> "Riwayat Booking"
+                    "TransactionHistory" -> "Riwayat Transaksi"
+                    "Notification" -> "Notifikasi"
                     else -> "Form Booking"
                 }
                 setToolbarBackMode(backTitle)
@@ -116,6 +118,8 @@ class CustomerActivity : BaseDrawerActivity() {
             currentMainTitle = "Beranda"
             replaceFragment(CustomerHomeFragment(), currentMainTitle)
         }
+
+        consumeNotificationIntentIfNeeded(intent)
     }
 
     private fun setupWindowInsets() {
@@ -164,7 +168,7 @@ class CustomerActivity : BaseDrawerActivity() {
             R.id.customer_profile_settings -> Toast.makeText(this, "Fitur Pengaturan segera hadir", Toast.LENGTH_SHORT).show()
             R.id.customer_profile_booking_history -> supportFragmentManager.beginTransaction()
                 .replace(binding.fragmentContainer.id, CustomerBookingHistoryFragment())
-                .addToBackStack(null)
+                .addToBackStack("BookingHistory")
                 .commit()
             R.id.customer_profile_loyalty -> Toast.makeText(this, "Fitur Poin Royalti segera hadir", Toast.LENGTH_SHORT).show()
             R.id.profile_customer_delete_account -> {
@@ -214,6 +218,40 @@ class CustomerActivity : BaseDrawerActivity() {
                 }
                 else -> {}
             }
+        }
+    }
+
+    override fun openNotificationPage() {
+        supportFragmentManager.beginTransaction()
+            .replace(binding.fragmentContainer.id, NotificationFragment())
+            .addToBackStack("Notification")
+            .commit()
+    }
+
+    override fun navigateFromNotification(
+        type: String,
+        referenceType: String,
+        referenceId: String,
+        notificationId: String
+    ) {
+        when (referenceType) {
+            "booking", "refund" -> {
+                supportFragmentManager.beginTransaction()
+                    .replace(binding.fragmentContainer.id, CustomerBookingHistoryFragment())
+                    .addToBackStack("BookingHistory")
+                    .commit()
+            }
+            "transaction" -> {
+                supportFragmentManager.beginTransaction()
+                    .replace(binding.fragmentContainer.id, CustomerTransactionHistoryFragment())
+                    .addToBackStack("TransactionHistory")
+                    .commit()
+            }
+            "session" -> {
+                supportFragmentManager.popBackStack(null, FragmentManager.POP_BACK_STACK_INCLUSIVE)
+                binding.bottomNavView.selectedItemId = R.id.schedule
+            }
+            else -> openNotificationPage()
         }
     }
 

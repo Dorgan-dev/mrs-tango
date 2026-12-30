@@ -3,34 +3,37 @@ package com.example.mrs_tango.core.base
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.os.Build
-import androidx.activity.result.contract.ActivityResultContracts
-import androidx.core.content.ContextCompat
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.repeatOnLifecycle
-import com.example.mrs_tango.core.notification.FcmTokenManager
-import com.example.mrs_tango.core.notification.InAppNotificationBus
-import com.example.mrs_tango.core.notification.InAppNotificationEvent
-import com.example.mrs_tango.core.notification.NotificationChannelHelper
-import com.google.android.material.snackbar.Snackbar
 import android.content.res.ColorStateList
 import android.graphics.Color
+import android.os.Build
 import android.os.Bundle
 import android.view.View
 import android.widget.ImageView
 import android.widget.TextView
+import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.ActionBarDrawerToggle
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.widget.Toolbar
+import androidx.core.content.ContextCompat
 import androidx.core.view.GravityCompat
 import androidx.drawerlayout.widget.DrawerLayout
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import com.example.mrs_tango.R
 import com.example.mrs_tango.auth.AuthActivity
 import com.example.mrs_tango.core.auth.GoogleSignInHelper
+import com.example.mrs_tango.core.data.repository.NotificationRepository
+import com.example.mrs_tango.core.notification.FcmTokenManager
+import com.example.mrs_tango.core.notification.InAppNotificationBus
+import com.example.mrs_tango.core.notification.InAppNotificationEvent
+import com.example.mrs_tango.core.notification.IzirepsFirebaseMessagingService
+import com.example.mrs_tango.core.notification.NotificationChannelHelper
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.navigation.NavigationView
+import com.google.android.material.snackbar.Snackbar
 import kotlinx.coroutines.launch
 
 abstract class BaseDrawerActivity : AppCompatActivity() {
@@ -38,6 +41,7 @@ abstract class BaseDrawerActivity : AppCompatActivity() {
     protected lateinit var navigationView: NavigationView
     private var drawerToggle: ActionBarDrawerToggle? = null
     protected var baseToolbar: Toolbar? = null
+
     private val requestNotificationPermissionLauncher =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { isGranted ->
             if (isGranted) {
@@ -78,6 +82,12 @@ abstract class BaseDrawerActivity : AppCompatActivity() {
         InAppNotificationBus.isAppInForeground = false
     }
 
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        consumeNotificationIntentIfNeeded(intent)
+    }
+
     private fun requestNotificationPermissionIfNeeded() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             val granted = ContextCompat.checkSelfPermission(
@@ -113,8 +123,24 @@ abstract class BaseDrawerActivity : AppCompatActivity() {
             .show()
     }
 
-    /** Override di Activity masing-masing di Fase 4 untuk membuka halaman Notifikasi / tujuan deep-link */
-    protected open fun onOpenNotificationFromBanner(event: InAppNotificationEvent) = Unit
+    protected open fun onOpenNotificationFromBanner(event: InAppNotificationEvent) {
+        val userId = getSharedPreferences("user_pref", MODE_PRIVATE)
+            .getString("user_id", "").orEmpty()
+
+        if (event.notificationId.isNotBlank() && userId.isNotBlank()) {
+            lifecycleScope.launch {
+                NotificationRepository().markAsRead(event.notificationId, userId)
+                refreshUnreadNotificationBadge()
+            }
+        }
+
+        navigateFromNotification(
+            type = event.type,
+            referenceType = event.referenceType,
+            referenceId = event.referenceId,
+            notificationId = event.notificationId
+        )
+    }
 
     /** Panggil ulang setelah user membaca notifikasi agar badge langsung berkurang */
     fun refreshUnreadNotificationBadge() {
@@ -133,7 +159,7 @@ abstract class BaseDrawerActivity : AppCompatActivity() {
     /** Default: otomatis update TextView ber-ID tvNotifBadge di toolbar bila sudah ditambahkan */
     protected open fun onUnreadNotificationCountChanged(count: Int) {
         val badgeView = baseToolbar?.findViewById<TextView>(R.id.tvNotifBadge)
-            ?: findViewById(R.id.tvNotifBadge)
+            ?: findViewById<TextView>(R.id.tvNotifBadge)
             ?: return
         if (count > 0) {
             badgeView.visibility = View.VISIBLE
@@ -142,6 +168,79 @@ abstract class BaseDrawerActivity : AppCompatActivity() {
             badgeView.visibility = View.GONE
         }
     }
+
+    private var pendingNotificationIntent: Intent? = null
+
+    protected fun consumeNotificationIntentIfNeeded(intent: Intent?) {
+        val safeIntent = intent ?: return
+        val hasManualFlag = safeIntent.getBooleanExtra(
+            IzirepsFirebaseMessagingService.EXTRA_OPEN_NOTIFICATION,
+            false
+        )
+        val notifId = safeIntent.getStringExtra(IzirepsFirebaseMessagingService.EXTRA_NOTIF_ID).orEmpty()
+        val type = safeIntent.getStringExtra(IzirepsFirebaseMessagingService.EXTRA_NOTIF_TYPE).orEmpty()
+        val refId = safeIntent.getStringExtra(IzirepsFirebaseMessagingService.EXTRA_NOTIF_REF_ID).orEmpty()
+        val refType = safeIntent.getStringExtra(IzirepsFirebaseMessagingService.EXTRA_NOTIF_REF_TYPE).orEmpty()
+
+        val hasFcmData = hasManualFlag ||
+                notifId.isNotBlank() ||
+                type.isNotBlank() ||
+                refType.isNotBlank()
+
+        if (!hasFcmData) return
+
+        android.util.Log.d(
+            "NotifRoute",
+            "Consume intent -> type=$type, refType=$refType, refId=$refId, notifId=$notifId"
+        )
+
+        if (supportFragmentManager.isStateSaved) {
+            pendingNotificationIntent = Intent(safeIntent)
+            clearNotificationExtras(safeIntent)
+            return
+        }
+
+        clearNotificationExtras(safeIntent)
+
+        val userId = getSharedPreferences("user_pref", MODE_PRIVATE)
+            .getString("user_id", "").orEmpty()
+
+        if (notifId.isNotBlank() && userId.isNotBlank()) {
+            lifecycleScope.launch {
+                NotificationRepository().markAsRead(notifId, userId)
+                refreshUnreadNotificationBadge()
+            }
+        }
+
+        navigateFromNotification(type, refType.trim().lowercase(), refId, notifId)
+    }
+
+    override fun onResumeFragments() {
+        super.onResumeFragments()
+        pendingNotificationIntent?.let { queued ->
+            pendingNotificationIntent = null
+            consumeNotificationIntentIfNeeded(queued)
+        }
+    }
+
+    private fun clearNotificationExtras(intent: Intent) {
+        intent.removeExtra(IzirepsFirebaseMessagingService.EXTRA_OPEN_NOTIFICATION)
+        intent.removeExtra(IzirepsFirebaseMessagingService.EXTRA_NOTIF_ID)
+        intent.removeExtra(IzirepsFirebaseMessagingService.EXTRA_NOTIF_TYPE)
+        intent.removeExtra(IzirepsFirebaseMessagingService.EXTRA_NOTIF_REF_ID)
+        intent.removeExtra(IzirepsFirebaseMessagingService.EXTRA_NOTIF_REF_TYPE)
+    }
+
+    open fun navigateFromNotification(
+        type: String,
+        referenceType: String,
+        referenceId: String,
+        notificationId: String
+    ) {
+        openNotificationPage()
+    }
+
+    protected open fun openNotificationPage() = Unit
 
     protected fun initDrawer(drawer: DrawerLayout, navView: NavigationView, toolbar: Toolbar? = null) {
         this.drawerLayout = drawer
@@ -165,9 +264,9 @@ abstract class BaseDrawerActivity : AppCompatActivity() {
 
         navigationView.menu.clear()
         when (role) {
-            "owner"     -> navigationView.inflateMenu(R.menu.owner_menu_drawer)
-            "cashier"   -> navigationView.inflateMenu(R.menu.cashier_menu_drawer)
-            else        -> navigationView.inflateMenu(R.menu.customer_menu_drawer)
+            "owner"   -> navigationView.inflateMenu(R.menu.owner_menu_drawer)
+            "cashier" -> navigationView.inflateMenu(R.menu.cashier_menu_drawer)
+            else      -> navigationView.inflateMenu(R.menu.customer_menu_drawer)
         }
 
         navigationView.setNavigationItemSelectedListener { menuItem ->
@@ -278,19 +377,8 @@ abstract class BaseDrawerActivity : AppCompatActivity() {
             .setPositiveButton("Ya") { dialog, _ ->
                 dialog.dismiss()
                 lifecycleScope.launch {
+                    FcmTokenManager.removeCurrentDeviceToken(this@BaseDrawerActivity)
                     GoogleSignInHelper(this@BaseDrawerActivity).clearSession()
-
-                    lifecycleScope.launch {
-                        FcmTokenManager.removeCurrentDeviceToken(this@BaseDrawerActivity)
-                        GoogleSignInHelper(this@BaseDrawerActivity).clearSession()
-                        sharedPref.edit().clear().commit()
-
-                        val intent = Intent(this@BaseDrawerActivity, AuthActivity::class.java).apply {
-                            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
-                        }
-                        startActivity(intent)
-                        finish()
-                    }
                     sharedPref.edit().clear().commit()
 
                     val intent = Intent(this@BaseDrawerActivity, AuthActivity::class.java).apply {
@@ -308,11 +396,11 @@ abstract class BaseDrawerActivity : AppCompatActivity() {
 
     open fun onProfileMenuItemSelected(itemId: Int) {
         when (itemId) {
-            R.id.profile_terms -> android.widget.Toast.makeText(
-                this, "Syarat & Ketentuan Izireps", android.widget.Toast.LENGTH_SHORT
+            R.id.profile_terms -> Toast.makeText(
+                this, "Syarat & Ketentuan Izireps", Toast.LENGTH_SHORT
             ).show()
-            R.id.profile_help -> android.widget.Toast.makeText(
-                this, "Hubungi admin rental untuk bantuan", android.widget.Toast.LENGTH_SHORT
+            R.id.profile_help -> Toast.makeText(
+                this, "Hubungi admin rental untuk bantuan", Toast.LENGTH_SHORT
             ).show()
         }
     }

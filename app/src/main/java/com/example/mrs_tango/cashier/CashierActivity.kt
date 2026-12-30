@@ -7,14 +7,19 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
+import androidx.fragment.app.FragmentManager
 import androidx.viewpager2.widget.ViewPager2
 import com.example.mrs_tango.R
 import com.example.mrs_tango.core.base.BaseDrawerActivity
+import com.example.mrs_tango.core.ui.notification.NotificationFragment
 import com.example.mrs_tango.core.ui.profile.ProfileFragment
 import com.example.mrs_tango.databinding.ActivityCashierBinding
 
 class CashierActivity : BaseDrawerActivity() {
     private lateinit var binding: ActivityCashierBinding
+
+    private var isUsingViewPager = true
+    private var currentOverlayTitle = "Profil Saya"
 
     private val navToPageIndex = mapOf(
         R.id.cashier_dashboard to 0,
@@ -41,8 +46,10 @@ class CashierActivity : BaseDrawerActivity() {
                         .firstOrNull { it.value == position }
                         ?.key
                         ?.let { bottomNavView.menu.findItem(it)?.isChecked = true }
-                    pageTitles.getOrNull(position)?.let {
-                        updateToolbar(it)
+                    if (isUsingViewPager && supportFragmentManager.backStackEntryCount == 0) {
+                        pageTitles.getOrNull(position)?.let {
+                            updateToolbar(it)
+                        }
                     }
                 }
             }
@@ -54,6 +61,7 @@ class CashierActivity : BaseDrawerActivity() {
 
         binding = ActivityCashierBinding.inflate(layoutInflater)
         setContentView(binding.root)
+
         initDrawer(
             binding.drawerLayout,
             binding.navigationView,
@@ -61,10 +69,19 @@ class CashierActivity : BaseDrawerActivity() {
         )
         setupWindowInsets()
         setupViewPagerAndBottomNav()
+        setupBackStackListener()
         unlockDrawer()
+
         binding.iconMenu.setOnClickListener {
             openDrawer()
         }
+
+        binding.iconNotif.setOnClickListener {
+            openNotificationPage()
+        }
+
+        // Proses intent notifikasi dari status bar (cold start / redirect dari SplashScreenActivity)
+        consumeNotificationIntentIfNeeded(intent)
     }
 
     private fun setupWindowInsets() {
@@ -72,16 +89,14 @@ class CashierActivity : BaseDrawerActivity() {
             val initialPaddingLeft = main.paddingLeft
             val initialPaddingTop = main.paddingTop
             val initialPaddingRight = main.paddingRight
-            val drawerParams =navigationView.layoutParams as ViewGroup.MarginLayoutParams
+            val drawerParams = navigationView.layoutParams as ViewGroup.MarginLayoutParams
             val initialDrawerTop = drawerParams.topMargin
             val initialDrawerBottom = drawerParams.bottomMargin
-            val bottomParams =bottomNavView.layoutParams as ViewGroup.MarginLayoutParams
+            val bottomParams = bottomNavView.layoutParams as ViewGroup.MarginLayoutParams
             val initialBottomMargin = bottomParams.bottomMargin
 
             ViewCompat.setOnApplyWindowInsetsListener(drawerLayout) { _, insets ->
-                val bars = insets.getInsets(
-                    WindowInsetsCompat.Type.systemBars()
-                )
+                val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
                 main.setPadding(
                     initialPaddingLeft + bars.left,
                     initialPaddingTop + bars.top,
@@ -89,13 +104,10 @@ class CashierActivity : BaseDrawerActivity() {
                     0
                 )
                 drawerParams.topMargin = initialDrawerTop + bars.top
-
                 drawerParams.bottomMargin = initialDrawerBottom + bars.bottom
-
                 navigationView.layoutParams = drawerParams
 
                 bottomParams.bottomMargin = initialBottomMargin + bars.bottom
-
                 bottomNavView.layoutParams = bottomParams
 
                 WindowInsetsCompat.CONSUMED
@@ -110,14 +122,49 @@ class CashierActivity : BaseDrawerActivity() {
         bottomNavView.setOnItemSelectedListener { item ->
             val pageIndex = navToPageIndex[item.itemId]
                 ?: return@setOnItemSelectedListener false
+            isUsingViewPager = true
+            clearBackStackIfNeeded()
             toggleContent(useViewPager = true)
             if (viewPager.currentItem != pageIndex) {
                 viewPager.currentItem = pageIndex
             }
+            pageTitles.getOrNull(pageIndex)?.let { setToolbarDrawerMode(it) }
             true
         }
         bottomNavView.setOnItemReselectedListener {
+            isUsingViewPager = true
+            clearBackStackIfNeeded()
             toggleContent(useViewPager = true)
+            pageTitles.getOrNull(viewPager.currentItem)?.let { setToolbarDrawerMode(it) }
+        }
+    }
+
+    private fun setupBackStackListener() {
+        supportFragmentManager.addOnBackStackChangedListener {
+            val count = supportFragmentManager.backStackEntryCount
+            if (count > 0) {
+                val topName = supportFragmentManager.getBackStackEntryAt(count - 1).name
+                val backTitle = when (topName) {
+                    "Notification" -> "Notifikasi"
+                    else -> "Detail"
+                }
+                toggleContent(useViewPager = false)
+                setToolbarBackMode(backTitle)
+                binding.iconNotif.isVisible = false
+                binding.bottomNavView.isVisible = false
+            } else {
+                binding.iconNotif.isVisible = true
+                binding.bottomNavView.isVisible = true
+                if (isUsingViewPager) {
+                    toggleContent(useViewPager = true)
+                    val title = pageTitles.getOrElse(binding.viewPager.currentItem) { "Dasbor Kasir" }
+                    setToolbarDrawerMode(title)
+                } else {
+                    toggleContent(useViewPager = false)
+                    setToolbarDrawerMode(currentOverlayTitle)
+                }
+                refreshUnreadNotificationBadge()
+            }
         }
     }
 
@@ -126,16 +173,30 @@ class CashierActivity : BaseDrawerActivity() {
         fragmentContainer.isVisible = !useViewPager
     }
 
-    fun navigateToTab(menuItemId: Int) {
-        val pageIndex = navToPageIndex[menuItemId] ?: return
-        toggleContent(useViewPager = true)
-        binding.bottomNavView.selectedItemId = menuItemId
-        if (binding.viewPager.currentItem != pageIndex) {
-            binding.viewPager.currentItem = pageIndex
+    private fun clearBackStackIfNeeded() {
+        if (supportFragmentManager.backStackEntryCount > 0) {
+            supportFragmentManager.popBackStack(null, FragmentManager.POP_BACK_STACK_INCLUSIVE)
         }
     }
 
+    fun navigateToTab(menuItemId: Int) {
+        val pageIndex = navToPageIndex[menuItemId] ?: return
+        isUsingViewPager = true
+        clearBackStackIfNeeded()
+        toggleContent(useViewPager = true)
+        binding.iconNotif.isVisible = true
+        binding.bottomNavView.isVisible = true
+        binding.bottomNavView.menu.findItem(menuItemId)?.isChecked = true
+        if (binding.viewPager.currentItem != pageIndex) {
+            binding.viewPager.setCurrentItem(pageIndex, false)
+        }
+        pageTitles.getOrNull(pageIndex)?.let { setToolbarDrawerMode(it) }
+    }
+
     private fun replaceFragment(fragment: Fragment, title: String) {
+        isUsingViewPager = false
+        currentOverlayTitle = title
+        clearBackStackIfNeeded()
         toggleContent(useViewPager = false)
         supportFragmentManager.beginTransaction()
             .replace(binding.fragmentContainer.id, fragment)
@@ -155,10 +216,35 @@ class CashierActivity : BaseDrawerActivity() {
 
     override fun onProfileMenuItemSelected(itemId: Int) {
         when (itemId) {
-            R.id.cashier_profile_booking -> navigateToTab(R.id.cashier_bookings)
-            R.id.cashier_profile_session -> navigateToTab(R.id.cashier_sessions)
+            R.id.cashier_profile_booking     -> navigateToTab(R.id.cashier_bookings)
+            R.id.cashier_profile_session     -> navigateToTab(R.id.cashier_sessions)
             R.id.cashier_profile_transaction -> navigateToTab(R.id.cashier_transactions)
             else -> super.onProfileMenuItemSelected(itemId)
+        }
+    }
+
+    override fun openNotificationPage() {
+        val count = supportFragmentManager.backStackEntryCount
+        if (count > 0 && supportFragmentManager.getBackStackEntryAt(count - 1).name == "Notification") {
+            return
+        }
+        toggleContent(useViewPager = false)
+        supportFragmentManager.beginTransaction()
+            .replace(binding.fragmentContainer.id, NotificationFragment())
+            .addToBackStack("Notification")
+            .commit()
+    }
+
+    override fun navigateFromNotification(
+        type: String,
+        referenceType: String,
+        referenceId: String,
+        notificationId: String
+    ) {
+        when (referenceType) {
+            "booking" -> navigateToTab(R.id.cashier_bookings)
+            "session" -> navigateToTab(R.id.cashier_sessions)
+            else -> openNotificationPage()
         }
     }
 

@@ -68,7 +68,7 @@ class BookingHistoryViewModel(
         viewModelScope.launch {
             _actionState.value = BookingActionState.Loading
 
-            when (val result = bookingRepository.cancelBooking(bookingId, reason)) {
+            when (val result = bookingRepository.cancelBooking(bookingId, customerId, reason)) {
                 is Result.Success -> {
                     _actionState.value = BookingActionState.Success(
                         "Pesanan berhasil dibatalkan"

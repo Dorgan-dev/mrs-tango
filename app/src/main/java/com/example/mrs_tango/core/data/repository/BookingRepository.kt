@@ -106,6 +106,7 @@ class BookingRepository(
 
     suspend fun cancelBooking(
         bookingId: String,
+        customerId: String,
         reason: String
     ): Result<Boolean> {
         return withContext(Dispatchers.IO) {
@@ -113,7 +114,7 @@ class BookingRepository(
                 val req = CancelBookingRequest(
                     status = "canceled",
                     cancelReason = reason,
-                    canceledBy = "customer"
+                    canceledBy = customerId
                 )
                 SupabaseClient.client.from("bookings").update(req) {
                     filter { eq("id", bookingId) }
