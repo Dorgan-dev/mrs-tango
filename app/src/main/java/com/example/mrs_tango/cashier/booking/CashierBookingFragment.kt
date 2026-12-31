@@ -209,7 +209,7 @@ class CashierBookingFragment : Fragment() {
 
         val etReason = EditText(requireContext()).apply {
             hint = "Catatan pengembalian dana"
-            setText(item.cancleReason ?: "Pengembalian DP booking batal/ditolak")
+            setText(item.cancelReason ?: "Pengembalian DP booking batal/ditolak")
         }
 
         container.addView(etAmount)

@@ -20,6 +20,7 @@ import com.example.mrs_tango.core.auth.GoogleSignInHelper
 import com.example.mrs_tango.core.auth.GoogleTokenResult
 import com.example.mrs_tango.core.data.model.GoogleAuthUserDto
 import com.example.mrs_tango.core.data.repository.GoogleAuthRepository
+import com.example.mrs_tango.core.utils.UserSessionManager
 import com.example.mrs_tango.customer.CustomerActivity
 import com.example.mrs_tango.databinding.ActivityAuthBinding
 import com.example.mrs_tango.owner.OwnerActivity
@@ -97,19 +98,15 @@ class AuthActivity : AppCompatActivity() {
     private fun saveSessionAndNavigate(user: GoogleAuthUserDto, message: String) {
         val normalizedRole = user.role.trim().lowercase()
 
-        getSharedPreferences("user_pref", MODE_PRIVATE).edit().apply {
-            putBoolean("is_logged_in", true)
-            putString("user_id", user.id)
-            putString("name", user.name)
-            putString("user_name", user.name)
-            putString("email", user.email)
-            putString("user_email", user.email)
-            putString("role", normalizedRole)
-            putString("user_role", normalizedRole)
-            putString("auth_provider", user.authProvider)
-            putBoolean("has_password", user.hasPassword)
-            commit()
-        }
+        UserSessionManager.saveUserSession(
+            context = this,
+            userId = user.id,
+            name = user.name,
+            email = user.email,
+            role = normalizedRole,
+            authProvider = user.authProvider,
+            hasPassword = user.hasPassword
+        )
 
         Log.d("GoogleAuthFlow", "4. Pindah ke Activity untuk role=$normalizedRole")
         Toast.makeText(this, message.ifBlank { "Berhasil masuk." }, Toast.LENGTH_SHORT).show()

@@ -17,7 +17,7 @@ data class BookingModel(
     @SerialName("start_time")
     val startTime: String,
     @SerialName("time_tipe")
-    val timeType: String? = "hourly",
+    val timeType: String? = "per_hour",
     @SerialName("end_time")
     val endTime: String? = null,
     @SerialName("duration_minutes")
@@ -33,14 +33,18 @@ data class BookingModel(
     val cancelReason: String? = null,
     @SerialName("canceled_by")
     val canceledBy: String? = null,
+    @SerialName("verify_at")
+    val verifyAt: String? = null,
     @SerialName("verified_at")
     val verifiedAt: String? = null,
+    @SerialName("expire_at")
+    val expireAt: String? = null,
     @SerialName("expires_at")
     val expiresAt: String? = null,
     @SerialName("created_at")
     val createdAt: String? = null,
     @SerialName("updated_at")
-    val updatedAt: String? = null
+    val updatedAt: String? = null,
 )
 
 @Serializable
@@ -56,7 +60,7 @@ data class CreateBookingRequest(
     @SerialName("start_time")
     val startTime: String,
     @SerialName("time_tipe")
-    val timeType: String? = "hourly",
+    val timeType: String? = "per_hour",
     @SerialName("end_time")
     val endTime: String? = null,
     @SerialName("duration_minutes")
@@ -71,7 +75,15 @@ data class CreateBookingRequest(
     @SerialName("cancel_reason")
     val cancelReason: String? = null,
     @SerialName("canceled_by")
-    val canceledBy: String? = null
+    val canceledBy: String? = null,
+    @SerialName("verify_at")
+    val verifyAt: String? = null,
+    @SerialName("verified_at")
+    val verifiedAt: String? = null,
+    @SerialName("expire_at")
+    val expireAt: String? = null,
+    @SerialName("expires_at")
+    val expiresAt: String? = null
 )
 
 @Serializable

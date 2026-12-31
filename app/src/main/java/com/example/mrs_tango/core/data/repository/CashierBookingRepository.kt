@@ -106,7 +106,7 @@ class CashierBookingRepository {
             try {
                 val req = RejectBookingRequest(
                     status = "rejected",
-                    cancleReason = reason.trim(),
+                    cancelReason = reason.trim(),
                     canceledBy = cashierId
                 )
 

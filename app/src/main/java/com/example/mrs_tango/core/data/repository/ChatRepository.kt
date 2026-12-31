@@ -184,7 +184,7 @@ class ChatRepository {
     suspend fun markRoomRead(roomId: String, userId: String) {
         if (roomId.isBlank() || userId.isBlank()) return
         withContext(Dispatchers.IO) {
-            runCatching {
+            try {
                 SupabaseClient.client.postgrest.rpc(
                     function = "mark_chat_room_read",
                     parameters = buildJsonObject {
@@ -192,7 +192,9 @@ class ChatRepository {
                         put("p_user_id", userId)
                     }
                 )
-            }.onFailure { e ->
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
                 Log.w(TAG, "Gagal markRoomRead: ${e.message}")
             }
         }
@@ -201,14 +203,19 @@ class ChatRepository {
     suspend fun fetchUnreadChatCount(userId: String): Int {
         if (userId.isBlank()) return 0
         return withContext(Dispatchers.IO) {
-            runCatching {
+            try {
                 SupabaseClient.client.postgrest.rpc(
                     function = "get_unread_chat_count",
                     parameters = buildJsonObject {
                         put("p_user_id", userId)
                     }
                 ).decodeAs<Int>()
-            }.getOrDefault(0)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.w(TAG, "Gagal fetchUnreadChatCount: ${e.message}")
+                0
+            }
         }
     }
 }

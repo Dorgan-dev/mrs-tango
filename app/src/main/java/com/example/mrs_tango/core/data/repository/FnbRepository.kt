@@ -17,7 +17,10 @@ class FnbRepository {
             try {
                 val list = SupabaseClient.client.from("fnb_categories")
                     .select {
-                        filter { eq("is_active", true) }
+                        filter {
+                            eq("is_active", true)
+                            exact("deleted_at", null)
+                        }
                         order(column = "name", order = Order.ASCENDING)
                     }
                     .decodeList<FnbCategoryModel>()
@@ -34,6 +37,9 @@ class FnbRepository {
             try {
                 val list = SupabaseClient.client.from("fnb_items")
                     .select {
+                        filter {
+                            exact("deleted_at", null)
+                        }
                         order(column = "name", order = Order.ASCENDING)
                     }
                     .decodeList<FnbItemModel>()

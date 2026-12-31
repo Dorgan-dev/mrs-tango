@@ -14,6 +14,7 @@ import kotlinx.serialization.Serializable
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import java.util.TimeZone
 
 @Serializable
 data class DashboardDeviceStatus(
@@ -74,9 +75,13 @@ class OwnerDashboardRepository {
                     }
                     .decodeList<DashboardTransactionItem>()
 
-                val todayPrefix = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
+                val sdfWib = SimpleDateFormat("yyyy-MM-dd", Locale.US).apply {
+                    timeZone = TimeZone.getTimeZone("Asia/Jakarta")
+                }
+                val todayWibDate = sdfWib.format(Date())
+
                 val todayRevenue = paidTransactions
-                    .filter { it.paidAt.startsWith(todayPrefix) }
+                    .filter { parseIsoToWibDate(it.paidAt) == todayWibDate }
                     .sumOf { it.grandTotal }
 
                 val summary = OwnerDashboardSummary(
@@ -97,6 +102,23 @@ class OwnerDashboardRepository {
                 Log.e(TAG, "Gagal memuat ringkasan dashboard: ${e.message}", e)
                 Result.Error(e.message ?: "Gagal memuat ringkasan dashboard")
             }
+        }
+    }
+
+    private fun parseIsoToWibDate(iso: String): String {
+        if (iso.isBlank()) return ""
+        return try {
+            val clean = iso.substringBefore(".").substringBefore("+").substringBefore("Z")
+            val sdfUtc = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss", Locale.US).apply {
+                timeZone = TimeZone.getTimeZone("UTC")
+            }
+            val date = sdfUtc.parse(clean) ?: return iso.take(10)
+            val sdfWib = SimpleDateFormat("yyyy-MM-dd", Locale.US).apply {
+                timeZone = TimeZone.getTimeZone("Asia/Jakarta")
+            }
+            sdfWib.format(date)
+        } catch (_: Exception) {
+            iso.take(10)
         }
     }
 }

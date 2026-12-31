@@ -22,6 +22,7 @@ import kotlinx.coroutines.launch
 import androidx.core.content.edit
 import com.example.mrs_tango.auth.AuthActivity
 import com.example.mrs_tango.cashier.CashierActivity
+import com.example.mrs_tango.core.utils.UserSessionManager
 
 
 class LoginFragment : Fragment() {
@@ -87,9 +88,6 @@ class LoginFragment : Fragment() {
 
     @SuppressLint("SetTextI18n")
     private fun observeViewModel() {
-        val sharedPref = requireContext()
-            .getSharedPreferences("user_pref", Context.MODE_PRIVATE)
-
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 viewModel.loginState.collect { state ->
@@ -109,21 +107,7 @@ class LoginFragment : Fragment() {
                             binding.btnMasuk.isEnabled = true
                             binding.btnMasuk.text = "Masuk"
 
-                            val user = state.user
-                            val normalizedRole = user.role.trim().lowercase()
-
-                            sharedPref.edit(commit = true) {
-                                putBoolean("is_logged_in", true)
-                                putString("user_id", user.id)
-                                putString("name", user.name)
-                                putString("user_name", user.name)
-                                putString("email", user.email)
-                                putString("user_email", user.email)
-                                putString("role", normalizedRole)
-                                putString("user_role", normalizedRole)
-                                putString("auth_provider", user.authProvider)
-                                putBoolean("has_password", user.hasPassword)
-                            }
+                            UserSessionManager.saveUserModelSession(requireContext(), state.user)
 
                             navigateByRole(state.targetDestination)
                         }

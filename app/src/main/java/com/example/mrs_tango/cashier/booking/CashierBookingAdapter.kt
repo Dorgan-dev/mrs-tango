@@ -63,9 +63,9 @@ class CashierBookingAdapter(
             }
 
             // Alasan Penolakan / Pembatalan
-            if (!item.cancleReason.isNullOrBlank()) {
+            if (!item.cancelReason.isNullOrBlank()) {
                 binding.tvCancelReason.visibility = View.VISIBLE
-                binding.tvCancelReason.text = "Alasan: ${item.cancleReason}"
+                binding.tvCancelReason.text = "Alasan: ${item.cancelReason}"
             } else {
                 binding.tvCancelReason.visibility = View.GONE
             }

@@ -67,7 +67,11 @@ class BookingRepository(
                     dpProofUrl = finalBooking.dpProofUrl,
                     status = finalBooking.status ?: "pending",
                     cancelReason = finalBooking.cancelReason,
-                    canceledBy = finalBooking.canceledBy
+                    canceledBy = finalBooking.canceledBy,
+                    verifyAt = finalBooking.verifiedAt ?: finalBooking.verifyAt,
+                    verifiedAt = finalBooking.verifiedAt ?: finalBooking.verifyAt,
+                    expireAt = finalBooking.expiresAt ?: finalBooking.expireAt,
+                    expiresAt = finalBooking.expiresAt ?: finalBooking.expireAt
                 )
 
                 val inserted = SupabaseClient.client.from("bookings")

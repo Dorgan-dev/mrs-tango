@@ -17,6 +17,12 @@ import io.github.jan.supabase.postgrest.query.Order
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+import java.util.TimeZone
 
 class OwnerFnbRepository {
     companion object {
@@ -30,7 +36,10 @@ class OwnerFnbRepository {
     suspend fun getAllCategories(): Result<List<FnbCategoryModel>> =
         ioResult("Gagal memuat kategori FnB") {
             client.from(categoriesTable)
-                .select { order(column = "name", order = Order.ASCENDING) }
+                .select {
+                    filter { exact("deleted_at", null) }
+                    order(column = "name", order = Order.ASCENDING)
+                }
                 .decodeList()
         }
 
@@ -52,16 +61,7 @@ class OwnerFnbRepository {
         }
 
     suspend fun deleteCategory(categoryId: String): Result<Boolean> =
-        ioResult(
-            defaultError = "Gagal menghapus kategori",
-            errorMapper = {
-                mapForeignKeyError(
-                    e = it,
-                    foreignKeyMessage = "Kategori tidak bisa dihapus karena masih memiliki item menu. Nonaktifkan saja statusnya.",
-                    fallbackMessage = "Gagal menghapus kategori"
-                )
-            }
-        ) {
+        ioResult("Gagal menghapus kategori") {
             deleteById(categoriesTable, categoryId)
             true
         }
@@ -69,7 +69,10 @@ class OwnerFnbRepository {
     suspend fun getAllItems(): Result<List<FnbItemWithCategory>> =
         ioResult("Gagal memuat daftar menu FnB") {
             client.from(itemsTable)
-                .select(columns = itemWithCategoryColumns) { order(column = "name", order = Order.ASCENDING) }
+                .select(columns = itemWithCategoryColumns) {
+                    filter { exact("deleted_at", null) }
+                    order(column = "name", order = Order.ASCENDING)
+                }
                 .decodeList()
         }
 
@@ -111,7 +114,7 @@ class OwnerFnbRepository {
             val safeStock = newStock.coerceAtLeast(0)
             val req = UpdateFnbStockRequest(
                 stock = safeStock,
-                isAvailable = isAvailable && safeStock > 0
+                isAvailable = (isAvailable && safeStock > 0)
             )
             client.from(itemsTable).update(req) {
                 filter { eq("id", itemId) }
@@ -120,36 +123,36 @@ class OwnerFnbRepository {
         }
 
     suspend fun deleteItem(itemId: String): Result<Boolean> =
-        ioResult(
-            defaultError = "Gagal menghapus menu",
-            errorMapper = {
-                mapForeignKeyError(
-                    e = it,
-                    foreignKeyMessage = "Menu sudah pernah terjual di transaksi. Matikan tombol 'Tersedia' agar tidak tampil di kasir.",
-                    fallbackMessage = "Gagal menghapus menu"
-                )
-            }
-        ) {
+        ioResult("Gagal menghapus menu") {
             deleteById(itemsTable, itemId)
             true
         }
 
-    private suspend fun deleteById(table: String, id: String) {
-        client.from(table).delete { filter { eq("id", id) } }
-    }
+    @Serializable
+    private data class SoftDeletePayload(
+        @SerialName("deleted_at")
+        val deletedAt: String
+    )
 
-    private fun mapForeignKeyError(
-        e: Exception,
-        foreignKeyMessage: String,
-        fallbackMessage: String
-    ): String {
-        val msg = e.message.orEmpty()
-        return if (msg.contains("23503") || msg.contains("foreign key", ignoreCase = true)) {
-            foreignKeyMessage
-        } else {
-            msg.ifBlank { fallbackMessage }
+    private suspend fun deleteById(table: String, id: String) {
+        try {
+            client.from(table).delete { filter { eq("id", id) } }
+        } catch (e: Exception) {
+            val msg = e.message.orEmpty()
+            if (msg.contains("23503") || msg.contains("foreign key", ignoreCase = true)) {
+                val sdf = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss'Z'", Locale.US)
+                sdf.timeZone = TimeZone.getTimeZone("UTC")
+                val nowIso = sdf.format(Date())
+                client.from(table).update(SoftDeletePayload(nowIso)) {
+                    filter { eq("id", id) }
+                }
+            } else {
+                throw e
+            }
         }
     }
+
+
 
     private suspend fun <T> ioResult(
         defaultError: String,
