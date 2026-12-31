@@ -19,6 +19,8 @@ object InAppNotificationBus {
 
     @Volatile
     var isAppInForeground: Boolean = false
+    @Volatile
+    var activeChatRoomId: String? = null
 
     private val _events = MutableSharedFlow<InAppNotificationEvent>(extraBufferCapacity = 16)
     val events: SharedFlow<InAppNotificationEvent> = _events.asSharedFlow()
