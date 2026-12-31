@@ -58,7 +58,7 @@
         <activity
             android:name=".customer.CustomerActivity"
             android:exported="false"
-            android:windowSoftInputMode="adjustNothing" />
+            android:windowSoftInputMode="adjustResize" />
         <activity
             android:name=".customer.schedule.Tutorial.TutorialMessageActivity"
             android:exported="false"

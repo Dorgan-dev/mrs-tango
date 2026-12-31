@@ -14,6 +14,8 @@ import com.example.mrs_tango.core.base.BaseDrawerActivity
 import com.example.mrs_tango.core.ui.notification.NotificationFragment
 import com.example.mrs_tango.core.ui.profile.ProfileFragment
 import com.example.mrs_tango.databinding.ActivityCashierBinding
+import com.example.mrs_tango.core.ui.chat.ChatListFragment
+import com.example.mrs_tango.core.ui.chat.ChatRoomFragment
 
 class CashierActivity : BaseDrawerActivity() {
     private lateinit var binding: ActivityCashierBinding
@@ -76,6 +78,10 @@ class CashierActivity : BaseDrawerActivity() {
             openDrawer()
         }
 
+        binding.iconChat.setOnClickListener {
+            openChatPage()
+        }
+
         binding.iconNotif.setOnClickListener {
             openNotificationPage()
         }
@@ -97,11 +103,18 @@ class CashierActivity : BaseDrawerActivity() {
 
             ViewCompat.setOnApplyWindowInsetsListener(drawerLayout) { _, insets ->
                 val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+                val ime = insets.getInsets(WindowInsetsCompat.Type.ime())
+                val bottomPadding = if (bottomNavView.isVisible) {
+                    ime.bottom
+                } else {
+                    maxOf(bars.bottom, ime.bottom)
+                }
+
                 main.setPadding(
                     initialPaddingLeft + bars.left,
                     initialPaddingTop + bars.top,
                     initialPaddingRight + bars.right,
-                    0
+                    bottomPadding
                 )
                 drawerParams.topMargin = initialDrawerTop + bars.top
                 drawerParams.bottomMargin = initialDrawerBottom + bars.bottom
@@ -144,26 +157,34 @@ class CashierActivity : BaseDrawerActivity() {
             val count = supportFragmentManager.backStackEntryCount
             if (count > 0) {
                 val topName = supportFragmentManager.getBackStackEntryAt(count - 1).name
-                val backTitle = when (topName) {
-                    "Notification" -> "Notifikasi"
-                    else -> "Detail"
-                }
                 toggleContent(useViewPager = false)
-                setToolbarBackMode(backTitle)
+                when (topName) {
+                    "Notification" -> setToolbarBackMode("Notifikasi")
+                    "ChatList" -> setToolbarBackMode("Chat")
+                    "ChatRoom" -> {
+                        // Judul nama lawan bicara diatur langsung oleh ChatRoomFragment.onResume()
+                    }
+                    else -> setToolbarBackMode("Detail")
+                }
                 binding.iconNotif.isVisible = false
+                binding.iconChat.isVisible = false
                 binding.bottomNavView.isVisible = false
             } else {
                 binding.iconNotif.isVisible = true
+                binding.iconChat.isVisible = true
                 binding.bottomNavView.isVisible = true
                 if (isUsingViewPager) {
                     toggleContent(useViewPager = true)
-                    val title = pageTitles.getOrElse(binding.viewPager.currentItem) { "Dasbor Kasir" }
-                    setToolbarDrawerMode(title)
+                    val defaultTitle = pageTitles.getOrElse(binding.viewPager.currentItem) {
+                        pageTitles.first()
+                    }
+                    setToolbarDrawerMode(defaultTitle)
                 } else {
                     toggleContent(useViewPager = false)
                     setToolbarDrawerMode(currentOverlayTitle)
                 }
                 refreshUnreadNotificationBadge()
+                refreshUnreadChatBadge()
             }
         }
     }
@@ -185,6 +206,7 @@ class CashierActivity : BaseDrawerActivity() {
         clearBackStackIfNeeded()
         toggleContent(useViewPager = true)
         binding.iconNotif.isVisible = true
+        binding.iconChat.isVisible = true
         binding.bottomNavView.isVisible = true
         binding.bottomNavView.menu.findItem(menuItemId)?.isChecked = true
         if (binding.viewPager.currentItem != pageIndex) {
@@ -202,6 +224,37 @@ class CashierActivity : BaseDrawerActivity() {
             .replace(binding.fragmentContainer.id, fragment)
             .commit()
         setToolbarDrawerMode(title)
+    }
+
+    override fun openChatPage() {
+        val count = supportFragmentManager.backStackEntryCount
+        if (count > 0 && supportFragmentManager.getBackStackEntryAt(count - 1).name == "ChatList") {
+            return
+        }
+        toggleContent(useViewPager = false)
+        supportFragmentManager.beginTransaction()
+            .replace(binding.fragmentContainer.id, ChatListFragment())
+            .addToBackStack("ChatList")
+            .commit()
+    }
+
+    override fun openChatRoomPage(roomId: String, partnerName: String, partnerRole: String) {
+        if (roomId.isBlank()) {
+            openChatPage()
+            return
+        }
+        toggleContent(useViewPager = false)
+        supportFragmentManager.beginTransaction()
+            .replace(
+                binding.fragmentContainer.id,
+                ChatRoomFragment.newInstance(
+                    roomId = roomId,
+                    partnerName = partnerName,
+                    partnerRole = partnerRole
+                )
+            )
+            .addToBackStack("ChatRoom")
+            .commit()
     }
 
     override fun onDrawerItemSelected(itemId: Int) {
@@ -244,6 +297,7 @@ class CashierActivity : BaseDrawerActivity() {
         when (referenceType) {
             "booking" -> navigateToTab(R.id.cashier_bookings)
             "session" -> navigateToTab(R.id.cashier_sessions)
+            "chat" -> openChatRoomPage(roomId = referenceId)
             else -> openNotificationPage()
         }
     }

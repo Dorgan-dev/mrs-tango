@@ -23,6 +23,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import com.example.mrs_tango.R
+import com.example.mrs_tango.core.data.repository.ChatRepository
 import com.example.mrs_tango.auth.AuthActivity
 import com.example.mrs_tango.core.auth.GoogleSignInHelper
 import com.example.mrs_tango.core.data.repository.NotificationRepository
@@ -75,6 +76,7 @@ abstract class BaseDrawerActivity : AppCompatActivity() {
         super.onResume()
         InAppNotificationBus.isAppInForeground = true
         refreshUnreadNotificationBadge()
+        refreshUnreadChatBadge()
     }
 
     override fun onPause() {
@@ -104,12 +106,54 @@ abstract class BaseDrawerActivity : AppCompatActivity() {
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
                 InAppNotificationBus.events.collect { event ->
-                    refreshUnreadNotificationBadge()
-                    showInAppNotificationBanner(event)
+                    if (event.referenceType.equals("chat", ignoreCase = true)) {
+                        refreshUnreadChatBadge()
+                        // Jangan tampilkan banner jika user sedang membuka room yang sama
+                        if (InAppNotificationBus.activeChatRoomId != event.referenceId) {
+                            showInAppNotificationBanner(event)
+                        }
+                    } else {
+                        refreshUnreadNotificationBadge()
+                        showInAppNotificationBanner(event)
+                    }
                 }
             }
         }
     }
+
+    fun refreshUnreadChatBadge() {
+        val userId = getSharedPreferences("user_pref", MODE_PRIVATE)
+            .getString("user_id", "").orEmpty()
+        if (userId.isBlank()) {
+            onUnreadChatCountChanged(0)
+            return
+        }
+        lifecycleScope.launch {
+            val unread = ChatRepository().fetchUnreadChatCount(userId)
+            onUnreadChatCountChanged(unread)
+        }
+    }
+
+    /** Otomatis memperbarui TextView ber-ID tvChatBadge di toolbar bila sudah dipasang */
+    protected open fun onUnreadChatCountChanged(count: Int) {
+        val badgeView = baseToolbar?.findViewById<TextView>(R.id.tvChatBadge)
+            ?: findViewById(R.id.tvChatBadge)
+            ?: return
+        if (count > 0) {
+            badgeView.visibility = View.VISIBLE
+            badgeView.text = if (count > 99) "99+" else count.toString()
+        } else {
+            badgeView.visibility = View.GONE
+        }
+    }
+
+    protected open fun openChatPage() = Unit
+
+    protected open fun openChatRoomPage(
+        roomId: String,
+        partnerName: String = "Chat",
+        partnerRole: String = ""
+    ) = Unit
 
     protected open fun showInAppNotificationBanner(event: InAppNotificationEvent) {
         val rootView = findViewById<View>(android.R.id.content) ?: return

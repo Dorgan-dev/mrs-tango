@@ -12,6 +12,7 @@ import androidx.fragment.app.Fragment
 import androidx.fragment.app.FragmentManager
 import androidx.lifecycle.lifecycleScope
 import com.example.mrs_tango.R
+import com.example.mrs_tango.core.ui.chat.ChatRoomFragment
 import com.example.mrs_tango.auth.AuthActivity
 import com.example.mrs_tango.auth.verification.VerificationFragment
 import com.example.mrs_tango.core.auth.GoogleSignInHelper
@@ -63,7 +64,7 @@ class CustomerActivity : BaseDrawerActivity() {
         }
 
         binding.iconChat.setOnClickListener {
-            Toast.makeText(this, "Fitur Chat belum tersedia", Toast.LENGTH_SHORT).show()
+            openChatPage()
         }
 
         binding.iconNotif.setOnClickListener {
@@ -75,10 +76,11 @@ class CustomerActivity : BaseDrawerActivity() {
             if (count > 0) {
                 val topName = supportFragmentManager.getBackStackEntryAt(count - 1).name
                 val backTitle = when (topName) {
+                    "TransactionHistory" -> "Riwayat Transaksi"
                     "OtpDeleteAccount" -> "Konfirmasi Hapus Akun"
                     "BookingHistory" -> "Riwayat Booking"
-                    "TransactionHistory" -> "Riwayat Transaksi"
                     "Notification" -> "Notifikasi"
+                    "ChatRoom" -> "Kasir Izireps"
                     else -> "Form Booking"
                 }
                 setToolbarBackMode(backTitle)
@@ -87,6 +89,7 @@ class CustomerActivity : BaseDrawerActivity() {
                 binding.bottomNavView.isVisible = false
             } else {
                 setToolbarDrawerMode(currentMainTitle)
+                refreshUnreadChatBadge()
                 binding.iconChat.isVisible = true
                 binding.iconNotif.isVisible = true
                 binding.bottomNavView.isVisible = true
@@ -135,11 +138,18 @@ class CustomerActivity : BaseDrawerActivity() {
 
             ViewCompat.setOnApplyWindowInsetsListener(drawerLayout) { _, insets ->
                 val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+                val ime = insets.getInsets(WindowInsetsCompat.Type.ime())
+                val bottomPadding = if (bottomNavView.isVisible) {
+                    ime.bottom
+                } else {
+                    maxOf(bars.bottom, ime.bottom)
+                }
+
                 main.setPadding(
                     initialPaddingLeft + bars.left,
                     initialPaddingTop + bars.top,
                     initialPaddingRight + bars.right,
-                    0
+                    bottomPadding
                 )
                 drawerParams.topMargin = initialDrawerTop + bars.top
                 drawerParams.bottomMargin = initialDrawerBottom + bars.bottom
@@ -251,8 +261,40 @@ class CustomerActivity : BaseDrawerActivity() {
                 supportFragmentManager.popBackStack(null, FragmentManager.POP_BACK_STACK_INCLUSIVE)
                 binding.bottomNavView.selectedItemId = R.id.schedule
             }
+            "chat" -> openChatRoomPage(
+                roomId = referenceId,
+                partnerName = "Kasir Izireps",
+                partnerRole = "cashier"
+            )
             else -> openNotificationPage()
         }
+    }
+
+    override fun openChatPage() {
+        val count = supportFragmentManager.backStackEntryCount
+        if (count > 0 && supportFragmentManager.getBackStackEntryAt(count - 1).name == "ChatRoom") {
+            return
+        }
+        supportFragmentManager.beginTransaction()
+            .replace(binding.fragmentContainer.id, ChatRoomFragment.newCustomerInstance())
+            .addToBackStack("ChatRoom")
+            .commit()
+    }
+
+    override fun openChatRoomPage(roomId: String, partnerName: String, partnerRole: String) {
+        val fragment = if (roomId.isNotBlank()) {
+            ChatRoomFragment.newInstance(
+                roomId = roomId,
+                partnerName = "Kasir Izireps",
+                partnerRole = "cashier"
+            )
+        } else {
+            ChatRoomFragment.newCustomerInstance()
+        }
+        supportFragmentManager.beginTransaction()
+            .replace(binding.fragmentContainer.id, fragment)
+            .addToBackStack("ChatRoom")
+            .commit()
     }
 
     override fun onDrawerItemSelected(itemId: Int) {

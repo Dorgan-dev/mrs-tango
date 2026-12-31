@@ -16,6 +16,8 @@ import com.example.mrs_tango.core.ui.profile.ProfileFragment
 import com.example.mrs_tango.databinding.ActivityOwnerBinding
 import com.example.mrs_tango.owner.device.log.OwnerDeviceLogFragment
 import com.example.mrs_tango.owner.settings.OwnerSettingsFragment
+import com.example.mrs_tango.core.ui.chat.ChatListFragment
+import com.example.mrs_tango.core.ui.chat.ChatRoomFragment
 
 class OwnerActivity : BaseDrawerActivity() {
 
@@ -77,7 +79,10 @@ class OwnerActivity : BaseDrawerActivity() {
             openDrawer()
         }
 
-        // Sesuaikan jika ID ikon lonceng di activity_owner.xml berbeda
+        binding.iconChat.setOnClickListener {
+            openChatPage()
+        }
+
         binding.iconNotif.setOnClickListener {
             openNotificationPage()
         }
@@ -103,11 +108,18 @@ class OwnerActivity : BaseDrawerActivity() {
 
             ViewCompat.setOnApplyWindowInsetsListener(drawerLayout) { _, insets ->
                 val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+                val ime = insets.getInsets(WindowInsetsCompat.Type.ime())
+                val bottomPadding = if (bottomNavView.isVisible) {
+                    ime.bottom
+                } else {
+                    maxOf(bars.bottom, ime.bottom)
+                }
+
                 main.setPadding(
                     initialPaddingLeft + bars.left,
                     initialPaddingTop + bars.top,
                     initialPaddingRight + bars.right,
-                    0
+                    bottomPadding
                 )
                 drawerParams.topMargin = initialDrawerTop + bars.top
                 drawerParams.bottomMargin = initialDrawerBottom + bars.bottom
@@ -191,6 +203,7 @@ class OwnerActivity : BaseDrawerActivity() {
         clearBackStackIfNeeded()
         toggleContent(useViewPager = true)
         binding.iconNotif.isVisible = true
+        binding.iconChat.isVisible = true
         binding.bottomNavView.isVisible = true
         binding.bottomNavView.menu.findItem(menuItemId)?.isChecked = true
         if (binding.viewPager.currentItem != pageIndex) {
@@ -208,6 +221,37 @@ class OwnerActivity : BaseDrawerActivity() {
             .replace(binding.fragmentContainer.id, fragment)
             .commit()
         setToolbarDrawerMode(title)
+    }
+
+    override fun openChatPage() {
+        val count = supportFragmentManager.backStackEntryCount
+        if (count > 0 && supportFragmentManager.getBackStackEntryAt(count - 1).name == "ChatList") {
+            return
+        }
+        toggleContent(useViewPager = false)
+        supportFragmentManager.beginTransaction()
+            .replace(binding.fragmentContainer.id, ChatListFragment())
+            .addToBackStack("ChatList")
+            .commit()
+    }
+
+    override fun openChatRoomPage(roomId: String, partnerName: String, partnerRole: String) {
+        if (roomId.isBlank()) {
+            openChatPage()
+            return
+        }
+        toggleContent(useViewPager = false)
+        supportFragmentManager.beginTransaction()
+            .replace(
+                binding.fragmentContainer.id,
+                ChatRoomFragment.newInstance(
+                    roomId = roomId,
+                    partnerName = partnerName,
+                    partnerRole = partnerRole
+                )
+            )
+            .addToBackStack("ChatRoom")
+            .commit()
     }
 
     override fun onDrawerItemSelected(itemId: Int) {
@@ -253,6 +297,7 @@ class OwnerActivity : BaseDrawerActivity() {
             // detail audit (nama kasir, alasan, nominal) langsung terbaca.
             // Nanti tinggal ganti ke fragment khusus Owner jika sudah dibuat.
             "booking", "refund", "session" -> openNotificationPage()
+            "chat" -> openChatRoomPage(roomId = referenceId)
             else -> openNotificationPage()
         }
     }
